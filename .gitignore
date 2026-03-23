@@ -1,0 +1,23 @@
+# ESP-IDF
+build/
+sdkconfig
+sdkconfig.old
+managed_components/
+dependencies.lock
+
+# Host
+host/.venv/
+__pycache__/
+*.egg-info/
+.pytest_cache/
+logs/
+reports/
+build-host/
+
+# Editors / OS
+.vscode/
+.idea/
+.cache/
+.DS_Store
+compile_commands.json
+
