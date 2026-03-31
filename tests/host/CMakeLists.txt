@@ -43,3 +43,13 @@ target_link_libraries(test_protocol PRIVATE tb_protocol)
 target_compile_definitions(test_protocol PRIVATE
   TB_VECTORS_FILE="${TB_ROOT}/components/tb_protocol/test/vectors.txt")
 add_test(NAME protocol COMMAND test_protocol)
+
+add_subdirectory(${TB_ROOT}/components/tb_core ${CMAKE_BINARY_DIR}/tb_core)
+
+add_executable(test_link_fsm test_link_fsm.cpp)
+target_link_libraries(test_link_fsm PRIVATE tb_core)
+add_test(NAME link_fsm COMMAND test_link_fsm)
+
+add_executable(test_core_misc test_core_misc.cpp)
+target_link_libraries(test_core_misc PRIVATE tb_core)
+add_test(NAME core_misc COMMAND test_core_misc)
