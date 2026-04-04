@@ -1,0 +1,112 @@
+menu "TB Node A (sensor node)"
+
+    config TB_NODE_ID
+        hex "Node id carried in every frame"
+        default 0x0A
+        range 0x01 0xFE
+
+    menu "Pins"
+        comment "Defaults avoid C6 strapping (4,5,8,9,15), USB (12,13), flash (24-30) and UART0 (16,17)"
+
+        config TB_I2C_SDA_GPIO
+            int "I2C SDA GPIO (OLED and I2C sensors)"
+            default 6
+            range 0 30
+        config TB_I2C_SCL_GPIO
+            int "I2C SCL GPIO"
+            default 7
+            range 0 30
+        config TB_I2C_FREQ_HZ
+            int "I2C clock (Hz)"
+            default 400000
+            range 100000 1000000
+        config TB_OLED_I2C_ADDR
+            hex "SSD1306 I2C address"
+            default 0x3C
+        config TB_OLED_ROTATE_180
+            bool "Rotate OLED 180 degrees"
+            default n
+        config TB_LED_GPIO
+            int "Status LED GPIO (LEDC PWM)"
+            default 19
+            range 0 30
+        config TB_LED_ACTIVE_LOW
+            bool "LED is active-low (wired to 3V3)"
+            default n
+        config TB_ADC_GPIO
+            int "ADC input GPIO (must be an ADC1 pin: 0-6 on C6)"
+            default 3
+            range 0 6
+        config TB_BUTTON_GPIO
+            int "Button GPIO, -1 to disable (9 = on-board BOOT button, sampled only after boot)"
+            default 9
+            range -1 30
+    endmenu
+
+    menu "Sensors"
+        config TB_SAMPLE_PERIOD_MS
+            int "Sensor sampling period (ms)"
+            default 250
+            range 50 10000
+        config TB_ADC_OVERSAMPLE
+            int "ADC samples averaged per reading"
+            default 8
+            range 1 64
+
+        choice TB_LIGHT_SOURCE
+            prompt "Light sensor source"
+            default TB_LIGHT_VIRTUAL
+            config TB_LIGHT_VIRTUAL
+                bool "Virtual (simulated day cycle)"
+            config TB_LIGHT_LDR
+                bool "LDR + resistor divider on an ADC pin"
+            config TB_LIGHT_BH1750
+                bool "BH1750 digital lux sensor on the I2C bus"
+        endchoice
+
+        config TB_LDR_GPIO
+            int "LDR divider ADC GPIO (ADC1 pin)"
+            depends on TB_LIGHT_LDR
+            default 2
+            range 0 6
+        config TB_LDR_FIXED_OHM
+            int "Fixed resistor between ADC pin and GND (ohm); LDR goes to 3V3"
+            depends on TB_LIGHT_LDR
+            default 10000
+        config TB_BH1750_ADDR
+            hex "BH1750 I2C address"
+            depends on TB_LIGHT_BH1750
+            default 0x23
+
+        choice TB_IR_SOURCE
+            prompt "IR proximity source"
+            default TB_IR_VIRTUAL
+            config TB_IR_VIRTUAL
+                bool "Virtual (random presence events)"
+            config TB_IR_GPIO_MODULE
+                bool "IR obstacle module digital output (e.g. FC-51/TCRT5000 board)"
+        endchoice
+
+        config TB_IR_GPIO
+            int "IR module DO GPIO"
+            depends on TB_IR_GPIO_MODULE
+            default 20
+            range 0 30
+        config TB_IR_ACTIVE_LOW
+            bool "IR module output is active-low (typical)"
+            depends on TB_IR_GPIO_MODULE
+            default y
+
+        config TB_VIRTUAL_DAY_S
+            int "Virtual light: length of one simulated day (s)"
+            default 120
+            range 10 86400
+    endmenu
+
+    config TB_DEMO_MODE
+        bool "Demo mode: walk the link state machine with scripted events (no radio)"
+        default y
+        help
+            Used in milestone M1 to exercise the OLED, LED and state machine without Wi-Fi/BLE.
+
+endmenu
