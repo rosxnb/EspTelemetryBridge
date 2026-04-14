@@ -6,6 +6,7 @@
 #include "esp_random.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
+#include "net/link_task.hpp"
 #include "sensors/drivers.hpp"
 #include "tb/boot_info.hpp"
 #include "tb/nvs_store.hpp"
@@ -46,6 +47,7 @@ void addSensors() {
 #else
     hub.add(new VirtualIrSensor(esp_random()));
 #endif
+    hub.onFault([](uint8_t id, bool faulted, void*) { linkPostSensorFault(id, faulted); }, nullptr);
     hub.initAll(nowMs());
 }
 
@@ -105,6 +107,8 @@ extern "C" void app_main(void) {
     startUiTask();
 #if CONFIG_TB_DEMO_MODE
     startDemoTask();
+#else
+    startLinkTask();
 #endif
     ESP_LOGI(TAG, "init done, free heap %lu", static_cast<unsigned long>(esp_get_free_heap_size()));
 }

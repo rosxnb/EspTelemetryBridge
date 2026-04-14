@@ -7,6 +7,7 @@
 #include "app.hpp"
 #include "app_config.hpp"
 #include "esp_log.h"
+#include "net/link_task.hpp"
 #include "esp_system.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
@@ -152,7 +153,14 @@ void uiTask(void*) {
         // Waiting on the button queue doubles as the frame-rate limiter: a press redraws immediately.
         const tb::ButtonEvent ev = app().button.wait(kRefresh);
         if (ev == tb::ButtonEvent::ShortPress) page = (page + 1) % kPages;
-        if (ev == tb::ButtonEvent::LongPress) ESP_LOGI(TAG, "long press (no action bound yet)");
+        if (ev == tb::ButtonEvent::LongPress) {
+#if CONFIG_TB_DEMO_MODE
+            ESP_LOGI(TAG, "long press ignored in demo mode");
+#else
+            ESP_LOGW(TAG, "long press: forget Wi-Fi and re-provision");
+            linkPostForget();
+#endif
+        }
 
         if (!app().oled.ready()) continue;
         const NodeSnapshot s = app().state.get();

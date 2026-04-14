@@ -103,9 +103,34 @@ menu "TB Node A (sensor node)"
             range 10 86400
     endmenu
 
+    menu "Provisioning and Wi-Fi"
+        config TB_PROV_REQUIRE_ENCRYPTION
+            bool "Require an encrypted BLE link (Just Works pairing) to write credentials"
+            default n
+            help
+                Protects the Wi-Fi password from passive sniffing during provisioning. Some generic
+                BLE tools need a manual "bond" step first when this is enabled.
+        config TB_PROV_REBOOT_AFTER
+            bool "Reboot after successful provisioning (BLE stack fully released)"
+            default y
+            help
+                While the BLE controller is enabled, Wi-Fi must use modem sleep (coexistence), which
+                adds up to one beacon interval of RX latency. A clean reboot brings the node up with
+                BLE off and Wi-Fi power save disabled.
+        config TB_WIFI_LOW_LATENCY
+            bool "Disable Wi-Fi power save when BLE is not running"
+            default y
+        config TB_DEFAULT_SSID
+            string "Fallback SSID used when NVS holds no credentials (empty = BLE provisioning)"
+            default ""
+        config TB_DEFAULT_PASSWORD
+            string "Fallback password"
+            default ""
+    endmenu
+
     config TB_DEMO_MODE
         bool "Demo mode: walk the link state machine with scripted events (no radio)"
-        default y
+        default n
         help
             Used in milestone M1 to exercise the OLED, LED and state machine without Wi-Fi/BLE.
 
