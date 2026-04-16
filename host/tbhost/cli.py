@@ -33,6 +33,32 @@ def cmd_decode(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_ble_scan(args: argparse.Namespace) -> int:
+    import asyncio
+
+    from . import ble_provision as bp
+
+    nodes = asyncio.run(bp.scan(args.timeout))
+    if not nodes:
+        print("no nodes in provisioning mode found")
+        return 1
+    for name, addr, rssi in nodes:
+        print(f"{name:<18} {addr}  {rssi} dBm")
+    return 0
+
+
+def cmd_provision(args: argparse.Namespace) -> int:
+    import asyncio
+    import getpass
+
+    from . import ble_provision as bp
+
+    password = args.password if args.password is not None else getpass.getpass("Wi-Fi password: ")
+    st = asyncio.run(bp.provision(args.ssid, password, args.address, args.timeout))
+    print(json.dumps(st.__dict__))
+    return 0 if st.prov_state == "connected" else 1
+
+
 def build_parser() -> argparse.ArgumentParser:
     ap = argparse.ArgumentParser(prog="tbhost", description="EspTelemetryBridge host tools")
     ap.add_argument("--version", action="version", version=f"tbhost {__version__}")
@@ -41,6 +67,17 @@ def build_parser() -> argparse.ArgumentParser:
     d = sub.add_parser("decode", help="decode a TB frame from hex")
     d.add_argument("hex")
     d.set_defaults(func=cmd_decode)
+
+    bs = sub.add_parser("ble-scan", help="list Node A devices advertising BLE provisioning")
+    bs.add_argument("--timeout", type=float, default=5.0)
+    bs.set_defaults(func=cmd_ble_scan)
+
+    pv = sub.add_parser("provision", help="send Wi-Fi credentials to Node A over BLE")
+    pv.add_argument("--ssid", required=True)
+    pv.add_argument("--password", help="omit to be prompted (keeps it out of shell history)")
+    pv.add_argument("--address", help="BLE address/UUID; default: strongest advertising node")
+    pv.add_argument("--timeout", type=float, default=40.0)
+    pv.set_defaults(func=cmd_provision)
     return ap
 
 
