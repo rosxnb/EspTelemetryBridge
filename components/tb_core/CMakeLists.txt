@@ -4,7 +4,9 @@ set(TB_CORE_SRCS
   src/link_fsm.cpp
   src/led_pattern.cpp
   src/mono_framebuffer.cpp
-  src/virtual_sensors.cpp)
+  src/virtual_sensors.cpp
+  src/ack_tracker.cpp
+  src/fault_injector.cpp)
 
 if(ESP_PLATFORM)
   idf_component_register(SRCS ${TB_CORE_SRCS} INCLUDE_DIRS include REQUIRES tb_protocol)

@@ -212,6 +212,15 @@ size_t encodeFrame(const Header& hdr, const uint8_t* payload, size_t payload_len
     return w.ok() ? w.size() : 0;
 }
 
+bool markRetransmit(uint8_t* frame, size_t len) {
+    if (frame == nullptr || len < kMinFrame || len > kMaxFrame) return false;
+    frame[4] = static_cast<uint8_t>(frame[4] | frame_flags::kRetransmit);
+    const uint16_t crc = crc16Ccitt(frame, len - kCrcSize);
+    frame[len - 2] = static_cast<uint8_t>(crc);
+    frame[len - 1] = static_cast<uint8_t>(crc >> 8);
+    return true;
+}
+
 bool isKnownMsgType(uint8_t raw) {
     switch (static_cast<MsgType>(raw)) {
         case MsgType::Discover:

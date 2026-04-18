@@ -193,6 +193,10 @@ size_t encodeFrame(const Header& hdr, const uint8_t* payload, size_t payload_len
 /// [buf, buf+len). On success `out.payload` points into `buf`.
 DecodeError decodeFrame(const uint8_t* buf, size_t len, FrameView& out);
 
+/// Set the RETRANSMIT flag on an already-encoded frame and recompute its CRC in place.
+/// Returns false if `len` is not a plausible frame.
+bool markRetransmit(uint8_t* frame, size_t len);
+
 /// Rule 7: is `len` an acceptable payload size for `type`? Also false for unknown types.
 bool payloadSizeValid(MsgType type, const uint8_t* payload, size_t len);
 bool isKnownMsgType(uint8_t raw);

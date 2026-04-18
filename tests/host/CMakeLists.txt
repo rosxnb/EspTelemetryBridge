@@ -53,3 +53,7 @@ add_test(NAME link_fsm COMMAND test_link_fsm)
 add_executable(test_core_misc test_core_misc.cpp)
 target_link_libraries(test_core_misc PRIVATE tb_core)
 add_test(NAME core_misc COMMAND test_core_misc)
+
+add_executable(test_reliability test_reliability.cpp)
+target_link_libraries(test_reliability PRIVATE tb_core)
+add_test(NAME reliability COMMAND test_reliability)
