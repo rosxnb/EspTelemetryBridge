@@ -32,6 +32,14 @@ constexpr uint32_t kSamplePeriodMs = CONFIG_TB_SAMPLE_PERIOD_MS;
 constexpr int kAdcOversample = CONFIG_TB_ADC_OVERSAMPLE;
 constexpr uint32_t kVirtualDayMs = CONFIG_TB_VIRTUAL_DAY_S * 1000u;
 
+constexpr uint16_t kGatewayPort = CONFIG_TB_DISCOVERY_PORT;
+constexpr uint16_t kDataPort = CONFIG_TB_DATA_PORT;
+constexpr uint32_t kTelemetryPeriodMs = CONFIG_TB_TELEMETRY_PERIOD_MS;
+constexpr uint32_t kAckTimeoutMs = CONFIG_TB_ACK_TIMEOUT_MS;
+constexpr uint8_t kMaxRetries = CONFIG_TB_MAX_RETRIES;
+constexpr uint8_t kMaxInFlight = CONFIG_TB_MAX_IN_FLIGHT;
+static_assert(kGatewayPort != kDataPort, "gateway and local UDP ports must differ");
+
 /// Pins an application must not claim on this chip: strapping, USB-JTAG, SPI flash, console UART.
 constexpr bool isReservedPin(int g) {
 #if CONFIG_IDF_TARGET_ESP32C6

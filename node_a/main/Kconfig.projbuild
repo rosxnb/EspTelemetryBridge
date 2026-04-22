@@ -128,6 +128,36 @@ menu "TB Node A (sensor node)"
             default ""
     endmenu
 
+    menu "Link"
+        config TB_DISCOVERY_PORT
+            int "Gateway UDP port (discovery + data)"
+            default 47800
+            range 1024 65535
+        config TB_DATA_PORT
+            int "Node A local UDP port"
+            default 47801
+            range 1024 65535
+        config TB_TELEMETRY_PERIOD_MS
+            int "Default telemetry period (ms), changeable at runtime by CMD PERIOD"
+            default 1000
+            range 200 60000
+        config TB_ACK_TIMEOUT_MS
+            int "Base ACK timeout (ms); adapts to 2 x smoothed RTT"
+            default 300
+            range 50 5000
+        config TB_MAX_RETRIES
+            int "Retransmissions before a frame counts as lost"
+            default 3
+            range 0 10
+        config TB_MAX_IN_FLIGHT
+            int "Unacknowledged frames allowed in flight"
+            default 4
+            range 1 8
+        config TB_GATEWAY_STATIC_IP
+            string "Static gateway IP (skip broadcast discovery if routers block it; empty = discover)"
+            default ""
+    endmenu
+
     config TB_DEMO_MODE
         bool "Demo mode: walk the link state machine with scripted events (no radio)"
         default n
