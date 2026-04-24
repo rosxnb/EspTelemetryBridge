@@ -6,7 +6,8 @@ set(TB_CORE_SRCS
   src/mono_framebuffer.cpp
   src/virtual_sensors.cpp
   src/ack_tracker.cpp
-  src/fault_injector.cpp)
+  src/fault_injector.cpp
+  src/host_command.cpp)
 
 if(ESP_PLATFORM)
   idf_component_register(SRCS ${TB_CORE_SRCS} INCLUDE_DIRS include REQUIRES tb_protocol)

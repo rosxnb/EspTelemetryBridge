@@ -57,3 +57,7 @@ add_test(NAME core_misc COMMAND test_core_misc)
 add_executable(test_reliability test_reliability.cpp)
 target_link_libraries(test_reliability PRIVATE tb_core)
 add_test(NAME reliability COMMAND test_reliability)
+
+add_executable(test_gateway_logic test_gateway_logic.cpp)
+target_link_libraries(test_gateway_logic PRIVATE tb_core)
+add_test(NAME gateway_logic COMMAND test_gateway_logic)
