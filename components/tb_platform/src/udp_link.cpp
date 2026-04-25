@@ -1,4 +1,4 @@
-#include "udp_link.hpp"
+#include "tb/udp_link.hpp"
 
 #include <cerrno>
 #include <cstring>
@@ -6,6 +6,7 @@
 #include "esp_log.h"
 #include "lwip/sockets.h"
 
+namespace tb {
 namespace {
 constexpr const char* TAG = "udp";
 }
@@ -84,3 +85,5 @@ int UdpLink::receive(uint8_t* buf, size_t cap, UdpPeer& from, uint32_t timeout_m
     from.port = ntohs(src.sin_port);
     return n;
 }
+
+}  // namespace tb

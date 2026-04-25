@@ -5,6 +5,8 @@
 #include <cstddef>
 #include <cstdint>
 
+namespace tb {
+
 struct UdpPeer {
     uint32_t ip = 0;  // network byte order
     uint16_t port = 0;
@@ -31,3 +33,5 @@ private:
     int sock_ = -1;
     uint32_t send_errors_ = 0;
 };
+
+}  // namespace tb

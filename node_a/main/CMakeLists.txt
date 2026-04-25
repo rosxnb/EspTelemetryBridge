@@ -7,7 +7,6 @@ idf_component_register(
     "hw/status_led.cpp"
     "net/ble_prov.cpp"
     "net/link_task.cpp"
-    "net/udp_link.cpp"
     "sensors/adc_unit.cpp"
     "sensors/drivers.cpp"
     "sensors/sensor_hub.cpp"

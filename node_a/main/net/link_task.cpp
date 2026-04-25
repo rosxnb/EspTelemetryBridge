@@ -19,7 +19,6 @@
 #include "freertos/task.h"
 #include "lwip/inet.h"
 #include "net/ble_prov.hpp"
-#include "net/udp_link.hpp"
 #include "tb/ack_tracker.hpp"
 #include "tb/boot_info.hpp"
 #include "tb/byte_io.hpp"
@@ -27,6 +26,7 @@
 #include "tb/nvs_store.hpp"
 #include "tb/seq_window.hpp"
 #include "tb/task_wdt.hpp"
+#include "tb/udp_link.hpp"
 #include "tb/wifi_sta.hpp"
 
 namespace {
@@ -118,11 +118,11 @@ private:
     void openSocket();
     void closeSocket();
     void pollNetwork(uint32_t now);
-    void onDatagram(uint8_t* buf, size_t len, const UdpPeer& from, uint32_t now);
-    void onCommand(const tb::FrameView& f, const UdpPeer& from, uint32_t now);
+    void onDatagram(uint8_t* buf, size_t len, const tb::UdpPeer& from, uint32_t now);
+    void onCommand(const tb::FrameView& f, const tb::UdpPeer& from, uint32_t now);
     tb::AckStatus execute(const tb::Command& c, uint32_t now);
     bool sendReliable(tb::MsgType type, const uint8_t* payload, size_t len, uint32_t now);
-    void sendAck(const UdpPeer& to, uint32_t seq, tb::AckStatus st, uint32_t now);
+    void sendAck(const tb::UdpPeer& to, uint32_t seq, tb::AckStatus st, uint32_t now);
     void sendDiscover(uint32_t now);
     void sendTelemetry(uint32_t now);
     void queueEvent(tb::EventCode code, uint8_t a0, uint8_t a1, uint32_t a2);
@@ -135,9 +135,9 @@ private:
     Creds creds_;
     bool provisioned_this_boot_ = false;
 
-    UdpLink udp_;
-    UdpPeer gateway_;
-    UdpPeer static_gateway_;
+    tb::UdpLink udp_;
+    tb::UdpPeer gateway_;
+    tb::UdpPeer static_gateway_;
     tb::AckTracker tracker_{trackerConfig()};
     tb::Backoff disc_backoff_{1000, 8000};
     tb::SeqWindow cmd_window_;
@@ -184,7 +184,7 @@ void Link::enter(const tb::LinkTransition& t, uint32_t now) {
     if (!online) {
         closeSocket();
         tracker_.clear();
-        gateway_ = UdpPeer{};
+        gateway_ = tb::UdpPeer{};
     }
 
     switch (t.to) {
@@ -214,7 +214,7 @@ void Link::enter(const tb::LinkTransition& t, uint32_t now) {
             }
             openSocket();
             tracker_.clear();
-            gateway_ = UdpPeer{};
+            gateway_ = tb::UdpPeer{};
             disc_backoff_.reset();
             next_discover_ms_ = now;
             break;
@@ -362,7 +362,7 @@ bool Link::sendReliable(tb::MsgType type, const uint8_t* payload, size_t len, ui
     return true;
 }
 
-void Link::sendAck(const UdpPeer& to, uint32_t seq, tb::AckStatus st, uint32_t now) {
+void Link::sendAck(const tb::UdpPeer& to, uint32_t seq, tb::AckStatus st, uint32_t now) {
     tb::Ack a;
     a.acked_seq = seq;
     a.status = static_cast<uint8_t>(st);
@@ -420,7 +420,7 @@ void Link::sendTelemetry(uint32_t now) {
     if (n > 0) sendReliable(tb::MsgType::Telemetry, p, n, now);
 }
 
-void Link::onDatagram(uint8_t* buf, size_t len, const UdpPeer& from, uint32_t now) {
+void Link::onDatagram(uint8_t* buf, size_t len, const tb::UdpPeer& from, uint32_t now) {
     tb::FrameView f;
     const tb::DecodeError err = tb::decodeFrame(buf, len, f);
     if (err != tb::DecodeError::None) {
@@ -462,7 +462,7 @@ void Link::onDatagram(uint8_t* buf, size_t len, const UdpPeer& from, uint32_t no
     }
 }
 
-void Link::onCommand(const tb::FrameView& f, const UdpPeer& from, uint32_t now) {
+void Link::onCommand(const tb::FrameView& f, const tb::UdpPeer& from, uint32_t now) {
     tb::Command c;
     if (!tb::decodeCommand(f.payload, f.hdr.payload_len, c)) return;
     // The gateway retransmits commands whose ACK it missed: execute once, ACK every time.
@@ -525,7 +525,7 @@ tb::AckStatus Link::execute(const tb::Command& c, uint32_t now) {
 
 void Link::pollNetwork(uint32_t now) {
     uint8_t buf[tb::kMaxFrame + 1];  // +1: an oversize datagram shows up as BadLength, not truncation
-    UdpPeer from;
+    tb::UdpPeer from;
     uint32_t wait = kSelectMs;
     if (auto d = tracker_.nextDeadlineIn(now)) wait = *d < wait ? *d : wait;
     for (size_t i = 0; i < kMaxRxPerLoop; ++i) {
