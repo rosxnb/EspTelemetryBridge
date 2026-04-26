@@ -1,0 +1,47 @@
+menu "TB Node B (gateway)"
+
+    config TB_GW_NODE_ID
+        hex "Node id carried in every frame"
+        default 0x0B
+        range 0x01 0xFE
+
+    config TB_GW_PORT
+        int "UDP port for discovery and telemetry"
+        default 47800
+        range 1024 65535
+
+    config TB_HOST_BAUD
+        int "Host serial baud rate (UART0)"
+        default 115200
+        help
+            115200 matches the ROM bootloader, so boot messages and JSON share one terminal setting.
+
+    config TB_STATS_PERIOD_MS
+        int "Period of unsolicited stats lines (ms, 0 = off)"
+        default 5000
+        range 0 600000
+
+    config TB_PEER_TIMEOUT_MS
+        int "Report the sensor node as down after this much silence (ms)"
+        default 10000
+        range 1000 600000
+
+    config TB_CMD_ACK_TIMEOUT_MS
+        int "Base ACK timeout for commands sent to Node A (ms)"
+        default 300
+        range 50 5000
+
+    config TB_CMD_MAX_RETRIES
+        int "Command retransmissions before reporting a timeout"
+        default 3
+        range 0 10
+
+    config TB_GW_DEFAULT_SSID
+        string "Fallback SSID when NVS holds no credentials (set at runtime with: WIFI <ssid> <pass>)"
+        default ""
+
+    config TB_GW_DEFAULT_PASSWORD
+        string "Fallback password"
+        default ""
+
+endmenu
