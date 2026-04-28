@@ -1,21 +1,18 @@
-// Node B (ESP32) gateway — M0 scaffold: proves the shared protocol component builds and runs on target.
+// Node B (ESP32) gateway: Wi-Fi/UDP <-> USB-serial bridge with fault injection.
+#include "app_config.hpp"
 #include "esp_log.h"
-#include "tb/protocol.hpp"
+#include "gateway.hpp"
+#include "serial_link.hpp"
+#include "tb/boot_info.hpp"
+#include "tb/nvs_store.hpp"
 
-static const char* TAG = "node_b";
-
-extern "C" void app_main(void) {
-    tb::Event ev;
-    ev.code = static_cast<uint8_t>(tb::EventCode::Boot);
-    uint8_t payload[tb::Event::kSize];
-    const size_t plen = tb::encodeEvent(ev, payload, sizeof payload);
-
-    tb::Header hdr;
-    hdr.type = tb::MsgType::Event;
-    uint8_t frame[tb::kMaxFrame];
-    const size_t n = tb::encodeFrame(hdr, payload, plen, frame, sizeof frame);
-
-    tb::FrameView fv;
-    const tb::DecodeError err = tb::decodeFrame(frame, n, fv);
-    ESP_LOGI(TAG, "protocol self-test: %u-byte frame, decode=%s", static_cast<unsigned>(n), tb::decodeErrorName(err));
+extern "C" void app_main(void)
+{
+    // Serial first: from here on every log line is wrapped as JSON for the host.
+    ESP_ERROR_CHECK(SerialLink::instance().init(cfg::kBaud));
+    ESP_ERROR_CHECK(tb::NvsStore::initFlash());
+    tb::recordBoot();
+    startGateway();
+    SerialLink::instance().startRx(gatewayPostLine, nullptr);
+    ESP_LOGI("node_b", "gateway fw %u.%u ready on UDP :%u", cfg::kFwMajor, cfg::kFwMinor, cfg::kPort);
 }
