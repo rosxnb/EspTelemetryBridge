@@ -13,9 +13,11 @@
 
 using namespace tb;
 
-namespace {
+namespace
+{
 
-size_t buildTelemetryFrame(uint8_t* out, size_t cap, uint8_t samples = 3) {
+size_t buildTelemetryFrame(uint8_t* out, size_t cap, uint8_t samples = 3)
+{
     Telemetry t;
     t.node_state = static_cast<uint8_t>(LinkState::Linked);
     t.rssi_dbm = -50;
@@ -34,13 +36,15 @@ size_t buildTelemetryFrame(uint8_t* out, size_t cap, uint8_t samples = 3) {
 
 // Recompute and patch the CRC after deliberately editing header bytes, so a test can reach the
 // validation rule that comes after the CRC check.
-void fixCrc(uint8_t* buf, size_t len) {
+void fixCrc(uint8_t* buf, size_t len)
+{
     const uint16_t c = crc16Ccitt(buf, len - 2);
     buf[len - 2] = static_cast<uint8_t>(c);
     buf[len - 1] = static_cast<uint8_t>(c >> 8);
 }
 
-std::map<std::string, std::string> loadVectorsFile() {
+std::map<std::string, std::string> loadVectorsFile()
+{
     std::map<std::string, std::string> m;
     std::ifstream f(TB_VECTORS_FILE);
     std::string line;
@@ -56,19 +60,22 @@ std::map<std::string, std::string> loadVectorsFile() {
 
 }  // namespace
 
-TEST_CASE("crc16 ccitt-false check value") {
+TEST_CASE("crc16 ccitt-false check value")
+{
     const char* s = "123456789";
     CHECK_EQ(crc16Ccitt(reinterpret_cast<const uint8_t*>(s), 9), 0x29B1);
     CHECK_EQ(crc16Ccitt(nullptr, 0), 0xFFFF);
 }
 
-TEST_CASE("crc16 incremental equals one-shot") {
+TEST_CASE("crc16 incremental equals one-shot")
+{
     const char* s = "123456789";
     const auto* p = reinterpret_cast<const uint8_t*>(s);
     CHECK_EQ(crc16Ccitt(p + 4, 5, crc16Ccitt(p, 4)), 0x29B1);
 }
 
-TEST_CASE("byte writer/reader little endian and overflow") {
+TEST_CASE("byte writer/reader little endian and overflow")
+{
     uint8_t b[7];
     ByteWriter w(b, sizeof b);
     w.u16(0x1234);
@@ -90,7 +97,8 @@ TEST_CASE("byte writer/reader little endian and overflow") {
     CHECK(!r.ok());
 }
 
-TEST_CASE("frame roundtrip telemetry") {
+TEST_CASE("frame roundtrip telemetry")
+{
     uint8_t buf[kMaxFrame];
     const size_t n = buildTelemetryFrame(buf, sizeof buf, 3);
     CHECK_EQ(n, kMinFrame + Telemetry::kFixedSize + 3 * Sample::kSize);
@@ -108,7 +116,8 @@ TEST_CASE("frame roundtrip telemetry") {
     CHECK_EQ(t.samples[2].value_milli, 2000);
 }
 
-TEST_CASE("every payload type roundtrips") {
+TEST_CASE("every payload type roundtrips")
+{
     uint8_t p[kMaxPayload];
     Hello h;
     h.role = 2;
@@ -149,7 +158,8 @@ TEST_CASE("every payload type roundtrips") {
     CHECK_EQ(r.u16(), 10);
 }
 
-TEST_CASE("encode rejects oversize input") {
+TEST_CASE("encode rejects oversize input")
+{
     uint8_t big[kMaxPayload + 1] = {};
     uint8_t out[kMaxFrame + 10];
     Header h;
@@ -164,7 +174,8 @@ TEST_CASE("encode rejects oversize input") {
     CHECK_EQ(encodeCommand(c, out, sizeof out), 0u);
 }
 
-TEST_CASE("decode rejects each malformed class with the right code") {
+TEST_CASE("decode rejects each malformed class with the right code")
+{
     uint8_t good[kMaxFrame];
     const size_t n = buildTelemetryFrame(good, sizeof good, 2);
     FrameView fv;
@@ -209,7 +220,8 @@ TEST_CASE("decode rejects each malformed class with the right code") {
     CHECK(decodeFrame(b, n, fv) == DecodeError::BadPayload);
 }
 
-TEST_CASE("single-bit corruption anywhere is always detected") {
+TEST_CASE("single-bit corruption anywhere is always detected")
+{
     uint8_t good[kMaxFrame];
     const size_t n = buildTelemetryFrame(good, sizeof good, 8);
     uint8_t b[kMaxFrame];
@@ -225,7 +237,8 @@ TEST_CASE("single-bit corruption anywhere is always detected") {
     CHECK_EQ(accepted, 0);
 }
 
-TEST_CASE("fuzz: random datagrams never crash or validate") {
+TEST_CASE("fuzz: random datagrams never crash or validate")
+{
     // Under ASan/UBSan any out-of-bounds read aborts the test binary.
     std::mt19937 rng(1234);
     uint8_t buf[300];
@@ -244,7 +257,8 @@ TEST_CASE("fuzz: random datagrams never crash or validate") {
     CHECK(accepted <= 5);  // a random 16-bit CRC match is possible but should be ~never
 }
 
-TEST_CASE("seq serial arithmetic handles wrap") {
+TEST_CASE("seq serial arithmetic handles wrap")
+{
     CHECK(seqNewer(2, 1));
     CHECK(!seqNewer(1, 2));
     CHECK(!seqNewer(5, 5));
@@ -253,7 +267,8 @@ TEST_CASE("seq serial arithmetic handles wrap") {
     CHECK(!seqNewer(0xFFFFFFF0, 3));
 }
 
-TEST_CASE("committed golden vectors match the encoder") {
+TEST_CASE("committed golden vectors match the encoder")
+{
     const auto file = loadVectorsFile();
     const auto built = vectors::build();
     CHECK_EQ(file.size(), built.size());
@@ -268,7 +283,8 @@ TEST_CASE("committed golden vectors match the encoder") {
     }
 }
 
-TEST_CASE("names are never null") {
+TEST_CASE("names are never null")
+{
     CHECK(std::strcmp(msgTypeName(static_cast<MsgType>(0x99)), "UNKNOWN") == 0);
     CHECK(std::strcmp(linkStateName(LinkState::Degraded), "DEGRADED") == 0);
     CHECK(std::strcmp(sensorName(200), "unknown") == 0);

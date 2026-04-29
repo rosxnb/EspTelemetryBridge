@@ -7,9 +7,11 @@
 
 #include "tb/util.hpp"
 
-namespace tb {
+namespace tb
+{
 
-enum class FaultMode : uint8_t {
+enum class FaultMode : uint8_t
+{
     None = 0,
     DropAck,     // receive and forward normally, but suppress the ACK
     DropPacket,  // discard the incoming datagram before validation
@@ -20,9 +22,11 @@ enum class FaultMode : uint8_t {
 const char* faultModeName(FaultMode m);
 bool parseFaultMode(const char* s, FaultMode& out);
 
-class FaultInjector {
+class FaultInjector
+{
 public:
-    struct Stats {
+    struct Stats
+    {
         uint32_t dropped_acks = 0;
         uint32_t dropped_packets = 0;
         uint32_t corrupted = 0;
@@ -61,10 +65,12 @@ private:
 };
 
 /// Exponential backoff helper: 1 s, 2 s, 4 s, ... capped.
-class Backoff {
+class Backoff
+{
 public:
     Backoff(uint32_t min_ms, uint32_t max_ms) : min_(min_ms), max_(max_ms), cur_(min_ms) {}
-    uint32_t next() {
+    uint32_t next()
+    {
         const uint32_t v = cur_;
         cur_ = cur_ >= max_ / 2 ? max_ : cur_ * 2;
         return v;

@@ -6,12 +6,15 @@
 #include "esp_log.h"
 #include "lwip/sockets.h"
 
-namespace tb {
-namespace {
+namespace tb
+{
+namespace
+{
 constexpr const char* TAG = "udp";
 }
 
-bool UdpLink::open(uint16_t local_port) {
+bool UdpLink::open(uint16_t local_port)
+{
     close();
     sock_ = socket(AF_INET, SOCK_DGRAM, IPPROTO_UDP);
     if (sock_ < 0) {
@@ -36,14 +39,16 @@ bool UdpLink::open(uint16_t local_port) {
     return true;
 }
 
-void UdpLink::close() {
+void UdpLink::close()
+{
     if (sock_ >= 0) {
         ::close(sock_);
         sock_ = -1;
     }
 }
 
-bool UdpLink::sendTo(const UdpPeer& peer, const uint8_t* buf, size_t len) {
+bool UdpLink::sendTo(const UdpPeer& peer, const uint8_t* buf, size_t len)
+{
     if (sock_ < 0 || !peer.valid()) return false;
     sockaddr_in to = {};
     to.sin_family = AF_INET;
@@ -58,14 +63,16 @@ bool UdpLink::sendTo(const UdpPeer& peer, const uint8_t* buf, size_t len) {
     return true;
 }
 
-bool UdpLink::broadcast(uint16_t port, const uint8_t* buf, size_t len) {
+bool UdpLink::broadcast(uint16_t port, const uint8_t* buf, size_t len)
+{
     UdpPeer bcast;
     bcast.ip = htonl(INADDR_BROADCAST);
     bcast.port = port;
     return sendTo(bcast, buf, len);
 }
 
-int UdpLink::receive(uint8_t* buf, size_t cap, UdpPeer& from, uint32_t timeout_ms) {
+int UdpLink::receive(uint8_t* buf, size_t cap, UdpPeer& from, uint32_t timeout_ms)
+{
     if (sock_ < 0) return -1;
     fd_set rfds;
     FD_ZERO(&rfds);

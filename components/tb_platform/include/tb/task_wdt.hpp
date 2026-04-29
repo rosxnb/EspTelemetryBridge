@@ -5,18 +5,22 @@
 #include "esp_log.h"
 #include "esp_task_wdt.h"
 
-namespace tb {
+namespace tb
+{
 
-class TaskWdt {
+class TaskWdt
+{
 public:
     TaskWdt() { ok_ = esp_task_wdt_add(nullptr) == ESP_OK; }
-    ~TaskWdt() {
+    ~TaskWdt()
+    {
         if (ok_) esp_task_wdt_delete(nullptr);
     }
     TaskWdt(const TaskWdt&) = delete;
     TaskWdt& operator=(const TaskWdt&) = delete;
 
-    void feed() const {
+    void feed() const
+    {
         if (ok_) esp_task_wdt_reset();
     }
     bool subscribed() const { return ok_; }

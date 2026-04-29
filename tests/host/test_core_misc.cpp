@@ -11,7 +11,8 @@
 
 using namespace tb;
 
-TEST_CASE("every link state has a distinct LED pattern") {
+TEST_CASE("every link state has a distinct LED pattern")
+{
     LedPattern seen[7];
     for (int s = 0; s <= 6; ++s) {
         seen[s] = patternForState(static_cast<LinkState>(s));
@@ -19,7 +20,8 @@ TEST_CASE("every link state has a distinct LED pattern") {
     }
 }
 
-TEST_CASE("led waveforms: duty cycles and bounds") {
+TEST_CASE("led waveforms: duty cycles and bounds")
+{
     for (int p = 0; p <= static_cast<int>(LedPattern::Sos); ++p) {
         for (uint32_t t = 0; t < 10000; t += 7) CHECK(ledBrightness(static_cast<LedPattern>(p), t) <= 1000);
     }
@@ -34,7 +36,8 @@ TEST_CASE("led waveforms: duty cycles and bounds") {
     CHECK(ledBrightness(LedPattern::Breathe, 750) < 400);  // gamma: quarter way is dim
 }
 
-TEST_CASE("sos timeline: 3 short, 3 long, 3 short") {
+TEST_CASE("sos timeline: 3 short, 3 long, 3 short")
+{
     // Count rising edges and the length of each on-pulse over one 34-unit cycle.
     int pulses = 0, longp = 0, run = 0;
     bool prev = false;
@@ -52,12 +55,14 @@ TEST_CASE("sos timeline: 3 short, 3 long, 3 short") {
     CHECK_EQ(longp, 3);
 }
 
-TEST_CASE("led mode override") {
+TEST_CASE("led mode override")
+{
     CHECK(patternForMode(LedMode::Off, LinkState::Linked) == LedPattern::Off);
     CHECK(patternForMode(LedMode::Auto, LinkState::Degraded) == LedPattern::TripleBurst);
 }
 
-TEST_CASE("debouncer ignores bounce and classifies presses") {
+TEST_CASE("debouncer ignores bounce and classifies presses")
+{
     Debouncer d(30, 1500);
     uint32_t t = 0;
     // bounce for 20 ms then stable press 100 ms then release
@@ -78,7 +83,8 @@ TEST_CASE("debouncer ignores bounce and classifies presses") {
     CHECK_EQ(shorts, 0);
 }
 
-TEST_CASE("framebuffer page layout matches ssd1306") {
+TEST_CASE("framebuffer page layout matches ssd1306")
+{
     MonoFramebuffer fb;
     fb.setPixel(0, 0, true);
     fb.setPixel(1, 9, true);
@@ -91,7 +97,8 @@ TEST_CASE("framebuffer page layout matches ssd1306") {
     CHECK(!fb.getPixel(200, 5));
 }
 
-TEST_CASE("font renders readable glyphs") {
+TEST_CASE("font renders readable glyphs")
+{
     MonoFramebuffer fb;
     fb.drawText(0, 0, "TB-01");
     std::string art;
@@ -106,7 +113,8 @@ TEST_CASE("font renders readable glyphs") {
     CHECK(std::memcmp(glyph5x7('\x01'), glyph5x7('?'), 5) == 0);
 }
 
-TEST_CASE("text clipped at right edge and invert row") {
+TEST_CASE("text clipped at right edge and invert row")
+{
     MonoFramebuffer fb;
     const int x = fb.drawText(0, 0, "0123456789012345678901234567890");
     CHECK(x <= MonoFramebuffer::kWidth);
@@ -114,14 +122,16 @@ TEST_CASE("text clipped at right edge and invert row") {
     CHECK(fb.getPixel(100, 16) && fb.getPixel(100, 23));
 }
 
-TEST_CASE("sine approximation within 0.5 %") {
+TEST_CASE("sine approximation within 0.5 %")
+{
     CHECK_EQ(sinePermille(0), 0);
     CHECK(sinePermille(250) >= 995 && sinePermille(250) <= 1000);
     CHECK(sinePermille(750) <= -995);
     CHECK(sinePermille(1250) == sinePermille(250));
 }
 
-TEST_CASE("virtual light follows the day cycle and profiles") {
+TEST_CASE("virtual light follows the day cycle and profiles")
+{
     VirtualLight l(7, 120000);
     const auto night = l.sample(90000);  // phase 0.75 -> night
     const auto noon = l.sample(30000);   // phase 0.25 -> noon
@@ -140,7 +150,8 @@ TEST_CASE("virtual light follows the day cycle and profiles") {
     CHECK(invalid > 300 && invalid < 500);
 }
 
-TEST_CASE("virtual ir produces bounded presence episodes") {
+TEST_CASE("virtual ir produces bounded presence episodes")
+{
     VirtualIr ir(3);
     int present = 0, edges = 0;
     bool prev = false;
@@ -156,7 +167,8 @@ TEST_CASE("virtual ir produces bounded presence episodes") {
     CHECK(present < 2400 / 2);  // present well under half the time
 }
 
-TEST_CASE("ewma and rng") {
+TEST_CASE("ewma and rng")
+{
     Ewma e(3);
     CHECK(!e.primed());
     e.add(100);

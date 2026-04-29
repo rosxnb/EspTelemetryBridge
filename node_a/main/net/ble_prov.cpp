@@ -16,11 +16,19 @@
 
 extern "C" void ble_store_config_init(void);
 
-namespace {
+namespace
+{
 
 constexpr const char* TAG = "ble_prov";
 
-enum Chr : uintptr_t { kSsid = 1, kPass = 2, kCtrl = 3, kStatus = 4, kInfo = 5 };
+enum Chr : uintptr_t
+{
+    kSsid = 1,
+    kPass = 2,
+    kCtrl = 3,
+    kStatus = 4,
+    kInfo = 5
+};
 constexpr uint8_t kCtrlApply = 0x01;
 constexpr uint8_t kCtrlForget = 0x02;
 
@@ -28,7 +36,8 @@ constexpr uint8_t kCtrlForget = 0x02;
 constexpr uint8_t kBase[16] = {0x4f, 0x52, 0x50, 0x2d, 0x42, 0x54, 0x2a, 0x9d,
                                0x5e, 0x4b, 0x3c, 0x1f, 0x00, 0x00, 0xe9, 0xa9};
 
-ble_uuid128_t makeUuid(uint16_t short_id) {
+ble_uuid128_t makeUuid(uint16_t short_id)
+{
     ble_uuid128_t u = {};
     u.u.type = BLE_UUID_TYPE_128;
     std::memcpy(u.value, kBase, sizeof kBase);
@@ -63,7 +72,8 @@ uint8_t g_own_addr_type = 0;
 
 int gapEvent(ble_gap_event* event, void* arg);
 
-void startAdvertising() {
+void startAdvertising()
+{
     if (!g_synced || !g_want_adv || g_advertising) return;
 
     ble_hs_adv_fields adv = {};
@@ -101,7 +111,8 @@ void startAdvertising() {
     }
 }
 
-int gapEvent(ble_gap_event* event, void*) {
+int gapEvent(ble_gap_event* event, void*)
+{
     switch (event->type) {
         case BLE_GAP_EVENT_CONNECT:
             g_advertising = false;  // connectable advertising stops on connection
@@ -124,16 +135,14 @@ int gapEvent(ble_gap_event* event, void*) {
         case BLE_GAP_EVENT_SUBSCRIBE:
             ESP_LOGI(TAG, "subscribe attr %d notify=%d", event->subscribe.attr_handle, event->subscribe.cur_notify);
             break;
-        case BLE_GAP_EVENT_MTU:
-            ESP_LOGI(TAG, "mtu %d", event->mtu.value);
-            break;
-        default:
-            break;
+        case BLE_GAP_EVENT_MTU: ESP_LOGI(TAG, "mtu %d", event->mtu.value); break;
+        default: break;
     }
     return 0;
 }
 
-int writeString(ble_gatt_access_ctxt* ctxt, char* dst, size_t max_len, size_t min_len) {
+int writeString(ble_gatt_access_ctxt* ctxt, char* dst, size_t max_len, size_t min_len)
+{
     const uint16_t len = OS_MBUF_PKTLEN(ctxt->om);
     if (len < min_len || len > max_len) return BLE_ATT_ERR_INVALID_ATTR_VALUE_LEN;
     char tmp[65];
@@ -146,12 +155,15 @@ int writeString(ble_gatt_access_ctxt* ctxt, char* dst, size_t max_len, size_t mi
     return 0;
 }
 
-int access(uint16_t, uint16_t, ble_gatt_access_ctxt* ctxt, void* arg) {
+int access(uint16_t, uint16_t, ble_gatt_access_ctxt* ctxt, void* arg)
+{
     const auto chr = static_cast<Chr>(reinterpret_cast<uintptr_t>(arg));
     if (ctxt->op == BLE_GATT_ACCESS_OP_READ_CHR) {
         LockGuard g(g_mu);
-        if (chr == kStatus) return os_mbuf_append(ctxt->om, g_status, sizeof g_status) == 0 ? 0 : BLE_ATT_ERR_INSUFFICIENT_RES;
-        if (chr == kInfo) return os_mbuf_append(ctxt->om, g_info, std::strlen(g_info)) == 0 ? 0 : BLE_ATT_ERR_INSUFFICIENT_RES;
+        if (chr == kStatus)
+            return os_mbuf_append(ctxt->om, g_status, sizeof g_status) == 0 ? 0 : BLE_ATT_ERR_INSUFFICIENT_RES;
+        if (chr == kInfo)
+            return os_mbuf_append(ctxt->om, g_info, std::strlen(g_info)) == 0 ? 0 : BLE_ATT_ERR_INSUFFICIENT_RES;
         return BLE_ATT_ERR_READ_NOT_PERMITTED;
     }
     if (ctxt->op != BLE_GATT_ACCESS_OP_WRITE_CHR) return BLE_ATT_ERR_UNLIKELY;
@@ -191,12 +203,12 @@ int access(uint16_t, uint16_t, ble_gatt_access_ctxt* ctxt, void* arg) {
             }
             return BLE_ATT_ERR_VALUE_NOT_ALLOWED;
         }
-        default:
-            return BLE_ATT_ERR_WRITE_NOT_PERMITTED;
+        default: return BLE_ATT_ERR_WRITE_NOT_PERMITTED;
     }
 }
 
-void buildGattTable() {
+void buildGattTable()
+{
     g_svc_uuid = makeUuid(0x0000);
 #if CONFIG_TB_PROV_REQUIRE_ENCRYPTION
     constexpr ble_gatt_chr_flags kWrite = BLE_GATT_CHR_F_WRITE | BLE_GATT_CHR_F_WRITE_ENC;
@@ -220,7 +232,8 @@ void buildGattTable() {
     g_svcs[0].characteristics = g_chrs;
 }
 
-void onSync() {
+void onSync()
+{
     int rc = ble_hs_util_ensure_addr(0);
     if (rc == 0) rc = ble_hs_id_infer_auto(0, &g_own_addr_type);
     if (rc != 0) {
@@ -231,33 +244,39 @@ void onSync() {
     startAdvertising();
 }
 
-void onReset(int reason) {
+void onReset(int reason)
+{
     ESP_LOGW(TAG, "host reset, reason %d", reason);
     g_synced = false;
     g_advertising = false;
 }
 
-void hostTask(void*) {
+void hostTask(void*)
+{
     nimble_port_run();  // returns only after nimble_port_stop()
     nimble_port_freertos_deinit();
 }
 
 }  // namespace
 
-BleProv& BleProv::instance() {
+BleProv& BleProv::instance()
+{
     static BleProv p;
     return p;
 }
 
-bool BleProv::advertising() const {
+bool BleProv::advertising() const
+{
     return g_advertising.load() || g_conn.load() != BLE_HS_CONN_HANDLE_NONE;
 }
 
-bool BleProv::initialised() const {
+bool BleProv::initialised() const
+{
     return g_inited.load();
 }
 
-esp_err_t BleProv::start(const char* name, CredsCallback on_creds, ForgetCallback on_forget, void* ctx) {
+esp_err_t BleProv::start(const char* name, CredsCallback on_creds, ForgetCallback on_forget, void* ctx)
+{
     g_on_creds = on_creds;
     g_on_forget = on_forget;
     g_ctx = ctx;
@@ -299,7 +318,8 @@ esp_err_t BleProv::start(const char* name, CredsCallback on_creds, ForgetCallbac
     return ESP_OK;
 }
 
-void BleProv::stop() {
+void BleProv::stop()
+{
     g_want_adv = false;
     if (!g_inited) return;
     if (g_advertising.exchange(false)) ble_gap_adv_stop();
@@ -308,7 +328,8 @@ void BleProv::stop() {
     ESP_LOGI(TAG, "provisioning closed");
 }
 
-void BleProv::setStatus(ProvState st, uint8_t link_state, uint8_t reason, int8_t rssi, uint32_t ip) {
+void BleProv::setStatus(ProvState st, uint8_t link_state, uint8_t reason, int8_t rssi, uint32_t ip)
+{
     {
         LockGuard g(g_mu);
         g_status[0] = static_cast<uint8_t>(st);

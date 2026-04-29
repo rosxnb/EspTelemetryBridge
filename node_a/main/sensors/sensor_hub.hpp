@@ -11,7 +11,8 @@
 #include "sensor.hpp"
 #include "tb/protocol.hpp"
 
-struct SensorStatus {
+struct SensorStatus
+{
     uint8_t id = 0;
     const char* driver = "";
     bool present = false;  // init succeeded
@@ -23,11 +24,12 @@ struct SensorStatus {
     uint32_t failures = 0;
 };
 
-class SensorHub {
+class SensorHub
+{
 public:
     static constexpr size_t kMax = tb::kMaxSamples;
-    static constexpr uint32_t kFaultAfter = 5;         // consecutive failed reads -> fault
-    static constexpr uint32_t kRetryInitMs = 5000;     // re-init period for absent sensors
+    static constexpr uint32_t kFaultAfter = 5;      // consecutive failed reads -> fault
+    static constexpr uint32_t kRetryInitMs = 5000;  // re-init period for absent sensors
 
     /// Called (from the sensor task) when a sensor enters or leaves the faulted state.
     using FaultCallback = void (*)(uint8_t sensor_id, bool faulted, void* ctx);
@@ -45,18 +47,21 @@ public:
     /// 0xFF clears every override.
     void clearInject(uint8_t sensor_id);
     void setProfile(tb::SensorProfile p);
-    tb::SensorProfile profile() const {
+    tb::SensorProfile profile() const
+    {
         LockGuard g(mu_);
         return profile_;
     }
 
-    void onFault(FaultCallback cb, void* ctx) {
+    void onFault(FaultCallback cb, void* ctx)
+    {
         fault_cb_ = cb;
         fault_ctx_ = ctx;
     }
 
 private:
-    struct Entry {
+    struct Entry
+    {
         Sensor* sensor = nullptr;
         bool present = false;
         uint32_t last_init_ms = 0;

@@ -8,7 +8,8 @@
 #include "freertos/queue.h"
 #include "tb/debouncer.hpp"
 
-class Button {
+class Button
+{
 public:
     /// Active-low input with pull-up (DevKit BOOT button). gpio < 0 disables the button.
     esp_err_t init(int gpio);

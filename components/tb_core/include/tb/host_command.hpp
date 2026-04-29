@@ -8,23 +8,26 @@
 #include "tb/fault_injector.hpp"
 #include "tb/protocol.hpp"
 
-namespace tb {
+namespace tb
+{
 
-enum class HostCmd : uint8_t {
+enum class HostCmd : uint8_t
+{
     Invalid,
     Help,
     Ping,
     Status,
     Stats,
     StatsReset,
-    Wifi,      // store gateway Wi-Fi credentials and reconnect
-    Fault,     // set fault injection mode
-    Seed,      // reseed the fault injector PRNG (reproducible runs)
-    NodeCmd,   // forward a tb::Command to Node A (INJECT and CMD ...)
-    Reboot,    // reboot Node B itself
+    Wifi,     // store gateway Wi-Fi credentials and reconnect
+    Fault,    // set fault injection mode
+    Seed,     // reseed the fault injector PRNG (reproducible runs)
+    NodeCmd,  // forward a tb::Command to Node A (INJECT and CMD ...)
+    Reboot,   // reboot Node B itself
 };
 
-struct HostCommand {
+struct HostCommand
+{
     HostCmd type = HostCmd::Invalid;
     int32_t id = -1;  // from an optional "#<id>" prefix, echoed in the response
     const char* name = "";

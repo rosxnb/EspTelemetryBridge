@@ -3,13 +3,15 @@
 #include "tb/byte_io.hpp"
 #include "tb/crc16.hpp"
 
-namespace tb {
+namespace tb
+{
 
 // ---------------------------------------------------------------------------------------------
 // Payload codecs
 // ---------------------------------------------------------------------------------------------
 
-size_t encodeHello(const Hello& in, uint8_t* out, size_t cap) {
+size_t encodeHello(const Hello& in, uint8_t* out, size_t cap)
+{
     ByteWriter w(out, cap);
     w.u8(in.role);
     w.u8(in.fw_major);
@@ -20,7 +22,8 @@ size_t encodeHello(const Hello& in, uint8_t* out, size_t cap) {
     return w.ok() ? w.size() : 0;
 }
 
-bool decodeHello(const uint8_t* buf, size_t len, Hello& out) {
+bool decodeHello(const uint8_t* buf, size_t len, Hello& out)
+{
     if (len != Hello::kSize) return false;
     ByteReader r(buf, len);
     out.role = r.u8();
@@ -32,7 +35,8 @@ bool decodeHello(const uint8_t* buf, size_t len, Hello& out) {
     return r.ok();
 }
 
-size_t encodeTelemetry(const Telemetry& in, uint8_t* out, size_t cap) {
+size_t encodeTelemetry(const Telemetry& in, uint8_t* out, size_t cap)
+{
     if (in.sample_count > kMaxSamples) return 0;
     ByteWriter w(out, cap);
     w.u8(in.node_state);
@@ -51,7 +55,8 @@ size_t encodeTelemetry(const Telemetry& in, uint8_t* out, size_t cap) {
     return w.ok() ? w.size() : 0;
 }
 
-bool decodeTelemetry(const uint8_t* buf, size_t len, Telemetry& out) {
+bool decodeTelemetry(const uint8_t* buf, size_t len, Telemetry& out)
+{
     if (len < Telemetry::kFixedSize) return false;
     ByteReader r(buf, len);
     out.node_state = r.u8();
@@ -72,7 +77,8 @@ bool decodeTelemetry(const uint8_t* buf, size_t len, Telemetry& out) {
     return r.ok();
 }
 
-size_t encodeAck(const Ack& in, uint8_t* out, size_t cap) {
+size_t encodeAck(const Ack& in, uint8_t* out, size_t cap)
+{
     ByteWriter w(out, cap);
     w.u32(in.acked_seq);
     w.u8(in.status);
@@ -81,7 +87,8 @@ size_t encodeAck(const Ack& in, uint8_t* out, size_t cap) {
     return w.ok() ? w.size() : 0;
 }
 
-bool decodeAck(const uint8_t* buf, size_t len, Ack& out) {
+bool decodeAck(const uint8_t* buf, size_t len, Ack& out)
+{
     if (len != Ack::kSize) return false;
     ByteReader r(buf, len);
     out.acked_seq = r.u32();
@@ -91,7 +98,8 @@ bool decodeAck(const uint8_t* buf, size_t len, Ack& out) {
     return r.ok() && out.status <= static_cast<uint8_t>(AckStatus::Rejected);
 }
 
-size_t encodeEvent(const Event& in, uint8_t* out, size_t cap) {
+size_t encodeEvent(const Event& in, uint8_t* out, size_t cap)
+{
     ByteWriter w(out, cap);
     w.u8(in.code);
     w.u8(in.arg0);
@@ -101,7 +109,8 @@ size_t encodeEvent(const Event& in, uint8_t* out, size_t cap) {
     return w.ok() ? w.size() : 0;
 }
 
-bool decodeEvent(const uint8_t* buf, size_t len, Event& out) {
+bool decodeEvent(const uint8_t* buf, size_t len, Event& out)
+{
     if (len != Event::kSize) return false;
     ByteReader r(buf, len);
     out.code = r.u8();
@@ -112,7 +121,8 @@ bool decodeEvent(const uint8_t* buf, size_t len, Event& out) {
     return r.ok();
 }
 
-size_t encodeCommand(const Command& in, uint8_t* out, size_t cap) {
+size_t encodeCommand(const Command& in, uint8_t* out, size_t cap)
+{
     if (in.arg_len > kMaxCommandArgs) return 0;
     ByteWriter w(out, cap);
     w.u8(in.cmd_id);
@@ -122,7 +132,8 @@ size_t encodeCommand(const Command& in, uint8_t* out, size_t cap) {
     return w.ok() ? w.size() : 0;
 }
 
-bool decodeCommand(const uint8_t* buf, size_t len, Command& out) {
+bool decodeCommand(const uint8_t* buf, size_t len, Command& out)
+{
     if (len < Command::kFixedSize) return false;
     ByteReader r(buf, len);
     out.cmd_id = r.u8();
@@ -138,28 +149,34 @@ bool decodeCommand(const uint8_t* buf, size_t len, Command& out) {
 // Command builders
 // ---------------------------------------------------------------------------------------------
 
-namespace {
+namespace
+{
 // Start a command; the caller appends args through the returned writer, then calls finish().
-struct CommandBuilder {
+struct CommandBuilder
+{
     Command cmd;
     ByteWriter w;
-    explicit CommandBuilder(CommandId id) : w(cmd.args.data(), cmd.args.size()) {
+    explicit CommandBuilder(CommandId id) : w(cmd.args.data(), cmd.args.size())
+    {
         cmd.cmd_id = static_cast<uint8_t>(id);
     }
-    Command finish() {
+    Command finish()
+    {
         cmd.arg_len = static_cast<uint8_t>(w.size());
         return cmd;
     }
 };
 }  // namespace
 
-Command makeSetPeriod(uint32_t period_ms) {
+Command makeSetPeriod(uint32_t period_ms)
+{
     CommandBuilder b(CommandId::SetPeriod);
     b.w.u32(period_ms);
     return b.finish();
 }
 
-Command makeInject(uint8_t sensor_id, int32_t value_milli, uint16_t hold_s) {
+Command makeInject(uint8_t sensor_id, int32_t value_milli, uint16_t hold_s)
+{
     CommandBuilder b(CommandId::Inject);
     b.w.u8(sensor_id);
     b.w.i32(value_milli);
@@ -167,25 +184,29 @@ Command makeInject(uint8_t sensor_id, int32_t value_milli, uint16_t hold_s) {
     return b.finish();
 }
 
-Command makeClearInject(uint8_t sensor_id) {
+Command makeClearInject(uint8_t sensor_id)
+{
     CommandBuilder b(CommandId::ClearInject);
     b.w.u8(sensor_id);
     return b.finish();
 }
 
-Command makeSetLed(uint8_t mode) {
+Command makeSetLed(uint8_t mode)
+{
     CommandBuilder b(CommandId::SetLed);
     b.w.u8(mode);
     return b.finish();
 }
 
-Command makeSetProfile(uint8_t profile) {
+Command makeSetProfile(uint8_t profile)
+{
     CommandBuilder b(CommandId::SetProfile);
     b.w.u8(profile);
     return b.finish();
 }
 
-Command makeSimple(CommandId id) {
+Command makeSimple(CommandId id)
+{
     return CommandBuilder(id).finish();
 }
 
@@ -193,8 +214,8 @@ Command makeSimple(CommandId id) {
 // Frames
 // ---------------------------------------------------------------------------------------------
 
-size_t encodeFrame(const Header& hdr, const uint8_t* payload, size_t payload_len, uint8_t* out,
-                   size_t cap) {
+size_t encodeFrame(const Header& hdr, const uint8_t* payload, size_t payload_len, uint8_t* out, size_t cap)
+{
     if (payload_len > kMaxPayload || (payload_len > 0 && payload == nullptr)) return 0;
     ByteWriter w(out, cap);
     w.u16(kMagic);
@@ -212,7 +233,8 @@ size_t encodeFrame(const Header& hdr, const uint8_t* payload, size_t payload_len
     return w.ok() ? w.size() : 0;
 }
 
-bool markRetransmit(uint8_t* frame, size_t len) {
+bool markRetransmit(uint8_t* frame, size_t len)
+{
     if (frame == nullptr || len < kMinFrame || len > kMaxFrame) return false;
     frame[4] = static_cast<uint8_t>(frame[4] | frame_flags::kRetransmit);
     const uint16_t crc = crc16Ccitt(frame, len - kCrcSize);
@@ -221,28 +243,26 @@ bool markRetransmit(uint8_t* frame, size_t len) {
     return true;
 }
 
-bool isKnownMsgType(uint8_t raw) {
+bool isKnownMsgType(uint8_t raw)
+{
     switch (static_cast<MsgType>(raw)) {
         case MsgType::Discover:
         case MsgType::DiscoverReply:
         case MsgType::Telemetry:
         case MsgType::Ack:
         case MsgType::Event:
-        case MsgType::Command:
-            return true;
+        case MsgType::Command: return true;
     }
     return false;
 }
 
-bool payloadSizeValid(MsgType type, const uint8_t* payload, size_t len) {
+bool payloadSizeValid(MsgType type, const uint8_t* payload, size_t len)
+{
     switch (type) {
         case MsgType::Discover:
-        case MsgType::DiscoverReply:
-            return len == Hello::kSize;
-        case MsgType::Ack:
-            return len == Ack::kSize;
-        case MsgType::Event:
-            return len == Event::kSize;
+        case MsgType::DiscoverReply: return len == Hello::kSize;
+        case MsgType::Ack: return len == Ack::kSize;
+        case MsgType::Event: return len == Event::kSize;
         case MsgType::Telemetry: {
             if (len < Telemetry::kFixedSize) return false;
             const size_t n = payload[8];
@@ -257,7 +277,8 @@ bool payloadSizeValid(MsgType type, const uint8_t* payload, size_t len) {
     return false;
 }
 
-DecodeError decodeFrame(const uint8_t* buf, size_t len, FrameView& out) {
+DecodeError decodeFrame(const uint8_t* buf, size_t len, FrameView& out)
+{
     if (buf == nullptr || len < kMinFrame) return DecodeError::TooShort;
 
     ByteReader r(buf, kHeaderSize);
@@ -297,7 +318,8 @@ DecodeError decodeFrame(const uint8_t* buf, size_t len, FrameView& out) {
 // Names
 // ---------------------------------------------------------------------------------------------
 
-const char* msgTypeName(MsgType t) {
+const char* msgTypeName(MsgType t)
+{
     switch (t) {
         case MsgType::Discover: return "DISCOVER";
         case MsgType::DiscoverReply: return "DISCOVER_REPLY";
@@ -309,7 +331,8 @@ const char* msgTypeName(MsgType t) {
     return "UNKNOWN";
 }
 
-const char* decodeErrorName(DecodeError e) {
+const char* decodeErrorName(DecodeError e)
+{
     switch (e) {
         case DecodeError::None: return "none";
         case DecodeError::TooShort: return "too_short";
@@ -324,7 +347,8 @@ const char* decodeErrorName(DecodeError e) {
     return "unknown";
 }
 
-const char* linkStateName(LinkState s) {
+const char* linkStateName(LinkState s)
+{
     switch (s) {
         case LinkState::Boot: return "BOOT";
         case LinkState::Provisioning: return "PROVISIONING";
@@ -337,7 +361,8 @@ const char* linkStateName(LinkState s) {
     return "UNKNOWN";
 }
 
-const char* sensorName(uint8_t sensor_id) {
+const char* sensorName(uint8_t sensor_id)
+{
     switch (static_cast<SensorId>(sensor_id)) {
         case SensorId::TempChip: return "temp_chip";
         case SensorId::AdcMv: return "adc_mv";

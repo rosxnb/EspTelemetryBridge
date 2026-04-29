@@ -16,7 +16,8 @@
 #include "tb/task_wdt.hpp"
 #include "tb/virtual_sensors.hpp"
 
-namespace {
+namespace
+{
 
 constexpr const char* TAG = "ui";
 constexpr int kPages = 3;
@@ -24,27 +25,31 @@ constexpr TickType_t kRefresh = pdMS_TO_TICKS(200);
 
 using Line = char[tb::MonoFramebuffer::kCols + 2];
 
-void fmtUptime(char* out, size_t cap, uint32_t ms) {
+void fmtUptime(char* out, size_t cap, uint32_t ms)
+{
     const uint32_t s = ms / 1000;
     std::snprintf(out, cap, "%02lu:%02lu:%02lu", static_cast<unsigned long>(s / 3600),
                   static_cast<unsigned long>((s / 60) % 60), static_cast<unsigned long>(s % 60));
 }
 
 // value_milli -> "123.4" with one decimal (handles negatives).
-void fmtMilli(char* out, size_t cap, int32_t v) {
+void fmtMilli(char* out, size_t cap, int32_t v)
+{
     const bool neg = v < 0;
     const uint32_t a = neg ? static_cast<uint32_t>(-static_cast<int64_t>(v)) : static_cast<uint32_t>(v);
     std::snprintf(out, cap, "%s%lu.%lu", neg ? "-" : "", static_cast<unsigned long>(a / 1000),
                   static_cast<unsigned long>((a % 1000) / 100));
 }
 
-void header(tb::MonoFramebuffer& fb, const char* title, int page) {
+void header(tb::MonoFramebuffer& fb, const char* title, int page)
+{
     Line l;
     std::snprintf(l, sizeof l, "%-16s %d/%d", title, page + 1, kPages);
     fb.textRow(0, l, true);
 }
 
-void drawStatus(tb::MonoFramebuffer& fb, const NodeSnapshot& s, uint32_t now) {
+void drawStatus(tb::MonoFramebuffer& fb, const NodeSnapshot& s, uint32_t now)
+{
     Line l;
     char up[12];
     std::snprintf(l, sizeof l, "A:%s", tb::linkStateName(s.state));
@@ -75,7 +80,8 @@ void drawStatus(tb::MonoFramebuffer& fb, const NodeSnapshot& s, uint32_t now) {
     fb.textRow(7, l);
 }
 
-const char* unitFor(uint8_t id) {
+const char* unitFor(uint8_t id)
+{
     switch (static_cast<tb::SensorId>(id)) {
         case tb::SensorId::TempChip: return "C";
         case tb::SensorId::AdcMv: return "mV";
@@ -85,7 +91,8 @@ const char* unitFor(uint8_t id) {
     return "";
 }
 
-char flagFor(const SensorStatus& st) {
+char flagFor(const SensorStatus& st)
+{
     if (!st.present) return '-';
     if (st.faulted || !st.last.valid) return '!';
     if (st.overridden) return 'I';
@@ -93,7 +100,8 @@ char flagFor(const SensorStatus& st) {
     return ' ';
 }
 
-void drawSensors(tb::MonoFramebuffer& fb) {
+void drawSensors(tb::MonoFramebuffer& fb)
+{
     header(fb, "SENSORS", 1);
     SensorStatus st[SensorHub::kMax];
     const size_t n = app().sensors.status(st, SensorHub::kMax);
@@ -118,7 +126,8 @@ void drawSensors(tb::MonoFramebuffer& fb) {
     fb.textRow(7, "V=sim I=inj !=fault");
 }
 
-void drawSystem(tb::MonoFramebuffer& fb, const NodeSnapshot& s, uint32_t now) {
+void drawSystem(tb::MonoFramebuffer& fb, const NodeSnapshot& s, uint32_t now)
+{
     header(fb, "SYSTEM", 2);
     const tb::BootInfo& b = tb::bootInfo();
     Line l;
@@ -143,7 +152,8 @@ void drawSystem(tb::MonoFramebuffer& fb, const NodeSnapshot& s, uint32_t now) {
     fb.textRow(7, l);
 }
 
-void uiTask(void*) {
+void uiTask(void*)
+{
     tb::TaskWdt wdt;
     tb::MonoFramebuffer fb;
     int page = 0;
@@ -177,6 +187,7 @@ void uiTask(void*) {
 
 }  // namespace
 
-void startUiTask() {
+void startUiTask()
+{
     xTaskCreate(uiTask, "ui", 4096, nullptr, 3, nullptr);
 }

@@ -3,13 +3,16 @@
 
 #include <cstdint>
 
-namespace tb {
+namespace tb
+{
 
 /// xorshift32 PRNG: deterministic, 4 bytes of state, good enough for simulation and fault injection.
-class Rng {
+class Rng
+{
 public:
     explicit Rng(uint32_t seed = 0x9E3779B9u) : s_(seed ? seed : 1u) {}
-    uint32_t next() {
+    uint32_t next()
+    {
         s_ ^= s_ << 13;
         s_ ^= s_ >> 17;
         s_ ^= s_ << 5;
@@ -27,10 +30,12 @@ private:
 };
 
 /// Integer EWMA with alpha = 1/2^shift (RFC 6298 style RTT smoothing).
-class Ewma {
+class Ewma
+{
 public:
     explicit Ewma(uint8_t shift = 3) : shift_(shift) {}
-    void add(uint32_t sample) {
+    void add(uint32_t sample)
+    {
         if (!primed_) {
             value_ = sample << shift_;
             primed_ = true;
@@ -40,7 +45,11 @@ public:
     }
     bool primed() const { return primed_; }
     uint32_t value() const { return value_ >> shift_; }
-    void reset() { primed_ = false; value_ = 0; }
+    void reset()
+    {
+        primed_ = false;
+        value_ = 0;
+    }
 
 private:
     uint8_t shift_;

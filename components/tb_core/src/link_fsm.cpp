@@ -1,8 +1,10 @@
 #include "tb/link_fsm.hpp"
 
-namespace tb {
+namespace tb
+{
 
-const char* linkEventName(LinkEvent e) {
+const char* linkEventName(LinkEvent e)
+{
     switch (e) {
         case LinkEvent::CredsMissing: return "creds_missing";
         case LinkEvent::CredsPresent: return "creds_present";
@@ -19,7 +21,8 @@ const char* linkEventName(LinkEvent e) {
     return "unknown";
 }
 
-std::optional<LinkTransition> LinkFsm::go(LinkState to, LinkEvent cause, uint32_t now_ms) {
+std::optional<LinkTransition> LinkFsm::go(LinkState to, LinkEvent cause, uint32_t now_ms)
+{
     if (to == state_) return std::nullopt;
     const LinkTransition t{state_, to, cause};
     state_ = to;
@@ -32,7 +35,8 @@ std::optional<LinkTransition> LinkFsm::go(LinkState to, LinkEvent cause, uint32_
     return t;
 }
 
-std::optional<LinkTransition> LinkFsm::onEvent(LinkEvent ev, uint32_t now_ms) {
+std::optional<LinkTransition> LinkFsm::onEvent(LinkEvent ev, uint32_t now_ms)
+{
     // Global events, valid from any state.
     if (ev == LinkEvent::Fatal) return go(LinkState::Error, ev, now_ms);
     if (state_ == LinkState::Error) return std::nullopt;  // terminal until reboot
@@ -100,13 +104,13 @@ std::optional<LinkTransition> LinkFsm::onEvent(LinkEvent ev, uint32_t now_ms) {
             }
             break;
 
-        case LinkState::Error:
-            break;
+        case LinkState::Error: break;
     }
     return std::nullopt;
 }
 
-std::optional<LinkTransition> LinkFsm::tick(uint32_t now_ms) {
+std::optional<LinkTransition> LinkFsm::tick(uint32_t now_ms)
+{
     if (state_ == LinkState::Degraded && now_ms - last_ack_ms_ >= cfg_.degraded_timeout_ms) {
         // Gateway silent for too long: its IP may have changed, rediscover.
         return go(LinkState::Discovering, LinkEvent::FrameLost, now_ms);

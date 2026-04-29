@@ -16,9 +16,17 @@
 
 #include "esp_err.h"
 
-enum class ProvState : uint8_t { WaitingCreds = 0, Applying = 1, Connecting = 2, Connected = 3, Failed = 4 };
+enum class ProvState : uint8_t
+{
+    WaitingCreds = 0,
+    Applying = 1,
+    Connecting = 2,
+    Connected = 3,
+    Failed = 4
+};
 
-class BleProv {
+class BleProv
+{
 public:
     using CredsCallback = void (*)(const char* ssid, const char* pass, void* ctx);
     using ForgetCallback = void (*)(void* ctx);

@@ -7,9 +7,11 @@
 
 #include "tb/protocol.hpp"
 
-namespace tb {
+namespace tb
+{
 
-enum class LinkEvent : uint8_t {
+enum class LinkEvent : uint8_t
+{
     CredsMissing,       // boot: nothing in NVS
     CredsPresent,       // boot: credentials found
     CredsReceived,      // BLE provisioning delivered new credentials
@@ -25,20 +27,23 @@ enum class LinkEvent : uint8_t {
 
 const char* linkEventName(LinkEvent e);
 
-struct LinkFsmConfig {
-    uint32_t degrade_after_lost = 3;      // consecutive lost frames: LINKED -> DEGRADED
-    uint32_t recover_after_acks = 3;      // consecutive ACKs: DEGRADED -> LINKED
-    uint32_t degraded_timeout_ms = 15000; // no ACK for this long in DEGRADED -> DISCOVERING
-    uint32_t wifi_fail_to_prov = 5;       // consecutive connect failures -> PROVISIONING
+struct LinkFsmConfig
+{
+    uint32_t degrade_after_lost = 3;       // consecutive lost frames: LINKED -> DEGRADED
+    uint32_t recover_after_acks = 3;       // consecutive ACKs: DEGRADED -> LINKED
+    uint32_t degraded_timeout_ms = 15000;  // no ACK for this long in DEGRADED -> DISCOVERING
+    uint32_t wifi_fail_to_prov = 5;        // consecutive connect failures -> PROVISIONING
 };
 
-struct LinkTransition {
+struct LinkTransition
+{
     LinkState from;
     LinkState to;
     LinkEvent cause;
 };
 
-class LinkFsm {
+class LinkFsm
+{
 public:
     explicit LinkFsm(const LinkFsmConfig& cfg = {}) : cfg_(cfg) {}
 
@@ -58,7 +63,8 @@ public:
     /// True in states where telemetry should be transmitted.
     bool linkUsable() const { return state_ == LinkState::Linked || state_ == LinkState::Degraded; }
     /// True in states where Wi-Fi should be (re)trying to connect.
-    bool wantsWifi() const {
+    bool wantsWifi() const
+    {
         return state_ != LinkState::Boot && state_ != LinkState::Error &&
                !(state_ == LinkState::Provisioning && !has_creds_);
     }

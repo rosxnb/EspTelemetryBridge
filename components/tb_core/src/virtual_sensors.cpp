@@ -1,8 +1,10 @@
 #include "tb/virtual_sensors.hpp"
 
-namespace tb {
+namespace tb
+{
 
-const char* sensorProfileName(SensorProfile p) {
+const char* sensorProfileName(SensorProfile p)
+{
     switch (p) {
         case SensorProfile::Normal: return "normal";
         case SensorProfile::Noisy: return "noisy";
@@ -12,7 +14,8 @@ const char* sensorProfileName(SensorProfile p) {
     return "?";
 }
 
-int32_t sinePermille(uint32_t phase_permille) {
+int32_t sinePermille(uint32_t phase_permille)
+{
     // Bhaskara I: sin(x) ~= 16x(pi-x) / (5pi^2 - 4x(pi-x)) for x in [0, pi]; max error ~0.2 %.
     const int32_t p = static_cast<int32_t>(phase_permille % 1000);
     const bool neg = p >= 500;
@@ -23,14 +26,15 @@ int32_t sinePermille(uint32_t phase_permille) {
     return neg ? -v : v;
 }
 
-ModelReading VirtualLight::sample(uint32_t now_ms) {
+ModelReading VirtualLight::sample(uint32_t now_ms)
+{
     if (profile_ == SensorProfile::Stuck && last_.valid) return last_;
     if (profile_ == SensorProfile::Failing && rng_.chance(40)) return ModelReading{false, 0};
 
     const uint32_t phase = static_cast<uint32_t>((static_cast<uint64_t>(now_ms % day_ms_) * 1000) / day_ms_);
-    const int32_t s = sinePermille(phase);              // -1000..1000
-    const int32_t daylight = s > 0 ? s : 0;              // night clamps to 0
-    int32_t lux_milli = 5000 + daylight * 795;           // 5 lux .. 800 lux
+    const int32_t s = sinePermille(phase);      // -1000..1000
+    const int32_t daylight = s > 0 ? s : 0;     // night clamps to 0
+    int32_t lux_milli = 5000 + daylight * 795;  // 5 lux .. 800 lux
     const int32_t noise_pct = profile_ == SensorProfile::Noisy ? 25 : 2;
     lux_milli += rng_.jitter(lux_milli / 100 * noise_pct);
     if (lux_milli < 0) lux_milli = 0;
@@ -38,7 +42,8 @@ ModelReading VirtualLight::sample(uint32_t now_ms) {
     return last_;
 }
 
-ModelReading VirtualIr::sample(uint32_t now_ms) {
+ModelReading VirtualIr::sample(uint32_t now_ms)
+{
     if (profile_ == SensorProfile::Failing && rng_.chance(40)) return ModelReading{false, 0};
     if (profile_ == SensorProfile::Stuck) return ModelReading{true, 1000};
     if (profile_ == SensorProfile::Noisy) {

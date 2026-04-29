@@ -3,13 +3,16 @@
 #include "esp_log.h"
 #include "tb/nvs_store.hpp"
 
-namespace tb {
-namespace {
+namespace tb
+{
+namespace
+{
 constexpr const char* TAG = "boot";
 BootInfo g_info;
 }  // namespace
 
-const char* resetReasonName(esp_reset_reason_t r) {
+const char* resetReasonName(esp_reset_reason_t r)
+{
     switch (r) {
         case ESP_RST_UNKNOWN: return "unknown";
         case ESP_RST_POWERON: return "power_on";
@@ -31,7 +34,8 @@ const char* resetReasonName(esp_reset_reason_t r) {
     return "unknown";
 }
 
-bool isAbnormalReset(esp_reset_reason_t r) {
+bool isAbnormalReset(esp_reset_reason_t r)
+{
     switch (r) {
         case ESP_RST_PANIC:
         case ESP_RST_INT_WDT:
@@ -39,14 +43,13 @@ bool isAbnormalReset(esp_reset_reason_t r) {
         case ESP_RST_WDT:
         case ESP_RST_BROWNOUT:
         case ESP_RST_PWR_GLITCH:
-        case ESP_RST_CPU_LOCKUP:
-            return true;
-        default:
-            return false;
+        case ESP_RST_CPU_LOCKUP: return true;
+        default: return false;
     }
 }
 
-BootInfo recordBoot() {
+BootInfo recordBoot()
+{
     NvsStore nvs("boot");
     g_info.reason = esp_reset_reason();
     nvs.getU32("count", g_info.boot_count);
@@ -67,7 +70,8 @@ BootInfo recordBoot() {
     return g_info;
 }
 
-const BootInfo& bootInfo() {
+const BootInfo& bootInfo()
+{
     return g_info;
 }
 

@@ -7,9 +7,11 @@
 
 #include "tb/protocol.hpp"
 
-namespace vectors {
+namespace vectors
+{
 
-inline std::string toHex(const uint8_t* p, size_t n) {
+inline std::string toHex(const uint8_t* p, size_t n)
+{
     static const char* d = "0123456789abcdef";
     std::string s;
     for (size_t i = 0; i < n; ++i) {
@@ -19,13 +21,15 @@ inline std::string toHex(const uint8_t* p, size_t n) {
     return s;
 }
 
-inline std::string frameHex(const tb::Header& h, const uint8_t* payload, size_t len) {
+inline std::string frameHex(const tb::Header& h, const uint8_t* payload, size_t len)
+{
     uint8_t buf[tb::kMaxFrame];
     const size_t n = tb::encodeFrame(h, payload, len, buf, sizeof buf);
     return toHex(buf, n);
 }
 
-inline tb::Header hdr(tb::MsgType t, uint8_t flags, uint8_t node, uint32_t seq, uint32_t up) {
+inline tb::Header hdr(tb::MsgType t, uint8_t flags, uint8_t node, uint32_t seq, uint32_t up)
+{
     tb::Header h;
     h.type = t;
     h.flags = flags;
@@ -35,7 +39,8 @@ inline tb::Header hdr(tb::MsgType t, uint8_t flags, uint8_t node, uint32_t seq, 
     return h;
 }
 
-inline std::vector<std::pair<std::string, std::string>> build() {
+inline std::vector<std::pair<std::string, std::string>> build()
+{
     std::vector<std::pair<std::string, std::string>> v;
     uint8_t p[tb::kMaxPayload];
     size_t n = 0;
@@ -69,14 +74,15 @@ inline std::vector<std::pair<std::string, std::string>> build() {
     t.samples[2] = {3, tb::sample_flags::kValid | tb::sample_flags::kSimulated, 420500};
     t.samples[3] = {4, tb::sample_flags::kSimulated, -1};
     n = tb::encodeTelemetry(t, p, sizeof p);
-    v.emplace_back("telemetry_4", frameHex(hdr(tb::MsgType::Telemetry, tb::frame_flags::kAckReq, 0x0A, 42, 600123), p, n));
+    v.emplace_back("telemetry_4",
+                   frameHex(hdr(tb::MsgType::Telemetry, tb::frame_flags::kAckReq, 0x0A, 42, 600123), p, n));
 
     tb::Telemetry empty;
     empty.node_state = static_cast<uint8_t>(tb::LinkState::Degraded);
     n = tb::encodeTelemetry(empty, p, sizeof p);
     v.emplace_back("telemetry_retx_empty",
-                   frameHex(hdr(tb::MsgType::Telemetry, tb::frame_flags::kAckReq | tb::frame_flags::kRetransmit,
-                                0x0A, 0xFFFFFFFF, 0xFFFFFFFE),
+                   frameHex(hdr(tb::MsgType::Telemetry, tb::frame_flags::kAckReq | tb::frame_flags::kRetransmit, 0x0A,
+                                0xFFFFFFFF, 0xFFFFFFFE),
                             p, n));
 
     tb::Ack ack;
@@ -94,10 +100,12 @@ inline std::vector<std::pair<std::string, std::string>> build() {
     v.emplace_back("event_boot", frameHex(hdr(tb::MsgType::Event, tb::frame_flags::kAckReq, 0x0A, 0, 310), p, n));
 
     n = tb::encodeCommand(tb::makeInject(3, -12345, 30), p, sizeof p);
-    v.emplace_back("command_inject", frameHex(hdr(tb::MsgType::Command, tb::frame_flags::kAckReq, 0x0B, 9, 99200), p, n));
+    v.emplace_back("command_inject",
+                   frameHex(hdr(tb::MsgType::Command, tb::frame_flags::kAckReq, 0x0B, 9, 99200), p, n));
 
     n = tb::encodeCommand(tb::makeSimple(tb::CommandId::Reboot), p, sizeof p);
-    v.emplace_back("command_reboot", frameHex(hdr(tb::MsgType::Command, tb::frame_flags::kAckReq, 0x0B, 10, 99300), p, n));
+    v.emplace_back("command_reboot",
+                   frameHex(hdr(tb::MsgType::Command, tb::frame_flags::kAckReq, 0x0B, 10, 99300), p, n));
 
     return v;
 }

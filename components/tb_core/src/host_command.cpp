@@ -7,13 +7,16 @@
 #include <cstring>
 #include <strings.h>
 
-namespace tb {
-namespace {
+namespace tb
+{
+namespace
+{
 
 constexpr int kMaxTokens = 6;
 constexpr size_t kMaxLine = 200;
 
-struct Tokens {
+struct Tokens
+{
     char storage[kMaxLine + 1];
     const char* t[kMaxTokens];
     int n = 0;
@@ -22,7 +25,8 @@ struct Tokens {
 };
 
 // Split on spaces/tabs. "double quoted" tokens may contain spaces (SSIDs often do); \" and \\ escape.
-void tokenize(const char* line, Tokens& tk) {
+void tokenize(const char* line, Tokens& tk)
+{
     size_t w = 0;
     const char* p = line;
     while (*p) {
@@ -51,11 +55,13 @@ void tokenize(const char* line, Tokens& tk) {
     }
 }
 
-bool eq(const char* a, const char* b) {
+bool eq(const char* a, const char* b)
+{
     return strcasecmp(a, b) == 0;
 }
 
-bool parseU32(const char* s, uint32_t& out, uint32_t lo, uint32_t hi) {
+bool parseU32(const char* s, uint32_t& out, uint32_t lo, uint32_t hi)
+{
     if (s == nullptr || *s == '\0' || *s == '-') return false;
     errno = 0;
     char* end = nullptr;
@@ -65,7 +71,8 @@ bool parseU32(const char* s, uint32_t& out, uint32_t lo, uint32_t hi) {
     return true;
 }
 
-bool parseMilli(const char* s, int32_t& out) {
+bool parseMilli(const char* s, int32_t& out)
+{
     if (s == nullptr || *s == '\0') return false;
     errno = 0;
     char* end = nullptr;
@@ -78,7 +85,8 @@ bool parseMilli(const char* s, int32_t& out) {
 }
 
 template <size_t N>
-bool pick(const char* s, const char* const (&names)[N], uint8_t& out) {
+bool pick(const char* s, const char* const (&names)[N], uint8_t& out)
+{
     for (size_t i = 0; i < N; ++i) {
         if (eq(s, names[i])) {
             out = static_cast<uint8_t>(i);
@@ -93,7 +101,8 @@ bool pick(const char* s, const char* const (&names)[N], uint8_t& out) {
     return false;
 }
 
-bool fail(HostCommand& out, const char* msg) {
+bool fail(HostCommand& out, const char* msg)
+{
     out.type = HostCmd::Invalid;
     std::snprintf(out.error, sizeof out.error, "%s", msg);
     return false;
@@ -102,7 +111,8 @@ bool fail(HostCommand& out, const char* msg) {
 constexpr const char* kLedModes[] = {"AUTO", "OFF", "ON", "BLINK", "BREATHE"};
 constexpr const char* kProfiles[] = {"NORMAL", "NOISY", "STUCK", "FAILING"};
 
-bool parseNodeCmd(const Tokens& tk, HostCommand& out) {
+bool parseNodeCmd(const Tokens& tk, HostCommand& out)
+{
     // tk.t[0] == "CMD"
     if (tk.n < 2) return fail(out, "usage: CMD <PERIOD|CLEAR|LED|PROFILE|REBOOT|FORGET_WIFI> ...");
     const char* sub = tk.t[1];
@@ -124,7 +134,8 @@ bool parseNodeCmd(const Tokens& tk, HostCommand& out) {
         out.name = "CMD LED";
     } else if (eq(sub, "PROFILE")) {
         uint8_t p = 0;
-        if (tk.n != 3 || !pick(tk.t[2], kProfiles, p)) return fail(out, "usage: CMD PROFILE <NORMAL|NOISY|STUCK|FAILING>");
+        if (tk.n != 3 || !pick(tk.t[2], kProfiles, p))
+            return fail(out, "usage: CMD PROFILE <NORMAL|NOISY|STUCK|FAILING>");
         out.node_cmd = makeSetProfile(p);
         out.name = "CMD PROFILE";
     } else if (eq(sub, "REBOOT") && tk.n == 2) {
@@ -141,11 +152,13 @@ bool parseNodeCmd(const Tokens& tk, HostCommand& out) {
 
 }  // namespace
 
-bool parseSensor(const char* s, uint8_t& id) {
-    static const struct {
+bool parseSensor(const char* s, uint8_t& id)
+{
+    static const struct
+    {
         const char* name;
         uint8_t id;
-    } kNames[] = {{"temp_chip", 1}, {"temp", 1}, {"adc_mv", 2}, {"adc", 2}, {"light_lux", 3},
+    } kNames[] = {{"temp_chip", 1}, {"temp", 1}, {"adc_mv", 2},  {"adc", 2}, {"light_lux", 3},
                   {"light", 3},     {"lux", 3},  {"ir_prox", 4}, {"ir", 4}};
     for (const auto& n : kNames) {
         if (eq(s, n.name)) {
@@ -161,7 +174,8 @@ bool parseSensor(const char* s, uint8_t& id) {
     return false;
 }
 
-bool parseHostCommand(const char* line, HostCommand& out) {
+bool parseHostCommand(const char* line, HostCommand& out)
+{
     out = HostCommand{};
     if (line == nullptr) return fail(out, "empty");
     if (std::strlen(line) > kMaxLine) return fail(out, "line too long");
@@ -223,7 +237,8 @@ bool parseHostCommand(const char* line, HostCommand& out) {
                 if (v.n != 2) return fail(out, "FAULT NONE takes no argument");
                 break;
             case FaultMode::Blackout:
-                if (v.n != 3 || !parseU32(v.t[2], arg, 1, 600000)) return fail(out, "usage: FAULT BLACKOUT <1..600000 ms>");
+                if (v.n != 3 || !parseU32(v.t[2], arg, 1, 600000))
+                    return fail(out, "usage: FAULT BLACKOUT <1..600000 ms>");
                 out.duration_ms = arg;
                 break;
             default:

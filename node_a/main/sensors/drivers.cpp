@@ -5,14 +5,16 @@
 #include "driver/gpio.h"
 #include "esp_log.h"
 
-namespace {
+namespace
+{
 constexpr const char* TAG = "sensors";
 constexpr int kI2cTimeoutMs = 20;  // bounded: a missing/hung device can never stall the sensor task
 }  // namespace
 
 // ------------------------------------------------------------------------------------------------
 #if CONFIG_SOC_TEMP_SENSOR_SUPPORTED
-esp_err_t ChipTempSensor::init() {
+esp_err_t ChipTempSensor::init()
+{
     if (h_ != nullptr) return ESP_OK;
     temperature_sensor_config_t cfg = TEMPERATURE_SENSOR_CONFIG_DEFAULT(-10, 80);
     esp_err_t err = temperature_sensor_install(&cfg, &h_);
@@ -20,7 +22,8 @@ esp_err_t ChipTempSensor::init() {
     return err;
 }
 
-Reading ChipTempSensor::read(uint32_t) {
+Reading ChipTempSensor::read(uint32_t)
+{
     float c = 0;
     if (temperature_sensor_get_celsius(h_, &c) != ESP_OK) return {};
     return Reading{true, static_cast<int32_t>(std::lround(c * 1000.0f))};
@@ -28,14 +31,16 @@ Reading ChipTempSensor::read(uint32_t) {
 #endif
 
 // ------------------------------------------------------------------------------------------------
-Reading AdcVoltageSensor::read(uint32_t) {
+Reading AdcVoltageSensor::read(uint32_t)
+{
     int mv = 0;
     if (AdcUnit::instance().readMv(ch_, oversample_, mv) != ESP_OK) return {};
     return Reading{true, mv * 1000};
 }
 
 // ------------------------------------------------------------------------------------------------
-Reading LdrLightSensor::read(uint32_t) {
+Reading LdrLightSensor::read(uint32_t)
+{
     // Divider: 3V3 -- LDR -- ADC -- R_fixed -- GND  =>  R_ldr = R_fixed * (Vcc - V) / V.
     // Typical GL5528: R ~= 15 kOhm at 10 lx, gamma ~= 0.7  =>  lux = 10 * (R10 / R)^(1/gamma).
     constexpr float kVccMv = 3300.0f;
@@ -43,15 +48,16 @@ Reading LdrLightSensor::read(uint32_t) {
     constexpr float kInvGamma = 1.0f / 0.7f;
     int mv = 0;
     if (AdcUnit::instance().readMv(ch_, oversample_, mv) != ESP_OK) return {};
-    if (mv <= 5) return Reading{true, 0};                       // dark / open circuit
-    if (mv >= static_cast<int>(kVccMv) - 5) return {};          // shorted LDR: implausible, flag invalid
+    if (mv <= 5) return Reading{true, 0};               // dark / open circuit
+    if (mv >= static_cast<int>(kVccMv) - 5) return {};  // shorted LDR: implausible, flag invalid
     const float r_ldr = static_cast<float>(fixed_ohm_) * (kVccMv - static_cast<float>(mv)) / static_cast<float>(mv);
     const float lux = 10.0f * std::pow(kR10 / r_ldr, kInvGamma);
     return Reading{true, static_cast<int32_t>(std::lround(std::fmin(lux, 100000.0f) * 1000.0f))};
 }
 
 // ------------------------------------------------------------------------------------------------
-esp_err_t Bh1750Sensor::init() {
+esp_err_t Bh1750Sensor::init()
+{
     if (dev_ == nullptr) {
         esp_err_t err = i2c_master_probe(bus_, addr_, kI2cTimeoutMs);
         if (err != ESP_OK) return err;
@@ -69,7 +75,8 @@ esp_err_t Bh1750Sensor::init() {
     return err;
 }
 
-Reading Bh1750Sensor::read(uint32_t) {
+Reading Bh1750Sensor::read(uint32_t)
+{
     uint8_t b[2] = {};
     if (i2c_master_receive(dev_, b, sizeof b, kI2cTimeoutMs) != ESP_OK) return {};
     const uint32_t raw = (static_cast<uint32_t>(b[0]) << 8) | b[1];
@@ -77,7 +84,8 @@ Reading Bh1750Sensor::read(uint32_t) {
 }
 
 // ------------------------------------------------------------------------------------------------
-esp_err_t IrGpioSensor::init() {
+esp_err_t IrGpioSensor::init()
+{
     gpio_config_t io = {};
     io.pin_bit_mask = 1ULL << gpio_;
     io.mode = GPIO_MODE_INPUT;
@@ -89,7 +97,8 @@ esp_err_t IrGpioSensor::init() {
     return err;
 }
 
-Reading IrGpioSensor::read(uint32_t) {
+Reading IrGpioSensor::read(uint32_t)
+{
     const bool level = gpio_get_level(static_cast<gpio_num_t>(gpio_)) != 0;
     return Reading{true, (level != active_low_) ? 1000 : 0};
 }

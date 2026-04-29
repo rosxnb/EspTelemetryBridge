@@ -4,15 +4,19 @@
 #include "nvs.h"
 #include "nvs_flash.h"
 
-namespace tb {
-namespace {
+namespace tb
+{
+namespace
+{
 
 constexpr const char* TAG = "nvs";
 
-class Handle {
+class Handle
+{
 public:
     Handle(const char* ns, nvs_open_mode_t mode) { err_ = nvs_open(ns, mode, &h_); }
-    ~Handle() {
+    ~Handle()
+    {
         if (err_ == ESP_OK) nvs_close(h_);
     }
     Handle(const Handle&) = delete;
@@ -27,7 +31,8 @@ private:
 
 }  // namespace
 
-esp_err_t NvsStore::initFlash() {
+esp_err_t NvsStore::initFlash()
+{
     esp_err_t err = nvs_flash_init();
     if (err == ESP_ERR_NVS_NO_FREE_PAGES || err == ESP_ERR_NVS_NEW_VERSION_FOUND) {
         ESP_LOGW(TAG, "NVS partition needs erase (%s), erasing", esp_err_to_name(err));
@@ -37,7 +42,8 @@ esp_err_t NvsStore::initFlash() {
     return err;
 }
 
-esp_err_t NvsStore::getStr(const char* key, char* out, size_t cap) const {
+esp_err_t NvsStore::getStr(const char* key, char* out, size_t cap) const
+{
     if (out == nullptr || cap == 0) return ESP_ERR_INVALID_ARG;
     out[0] = '\0';
     Handle h(ns_, NVS_READONLY);
@@ -48,7 +54,8 @@ esp_err_t NvsStore::getStr(const char* key, char* out, size_t cap) const {
     return err;
 }
 
-esp_err_t NvsStore::setStr(const char* key, const char* value) const {
+esp_err_t NvsStore::setStr(const char* key, const char* value) const
+{
     Handle h(ns_, NVS_READWRITE);
     if (h.err() != ESP_OK) return h.err();
     esp_err_t err = nvs_set_str(h.get(), key, value);
@@ -56,13 +63,15 @@ esp_err_t NvsStore::setStr(const char* key, const char* value) const {
     return err;
 }
 
-esp_err_t NvsStore::getU32(const char* key, uint32_t& out) const {
+esp_err_t NvsStore::getU32(const char* key, uint32_t& out) const
+{
     Handle h(ns_, NVS_READONLY);
     if (h.err() != ESP_OK) return h.err();
     return nvs_get_u32(h.get(), key, &out);
 }
 
-esp_err_t NvsStore::setU32(const char* key, uint32_t value) const {
+esp_err_t NvsStore::setU32(const char* key, uint32_t value) const
+{
     Handle h(ns_, NVS_READWRITE);
     if (h.err() != ESP_OK) return h.err();
     esp_err_t err = nvs_set_u32(h.get(), key, value);
@@ -70,7 +79,8 @@ esp_err_t NvsStore::setU32(const char* key, uint32_t value) const {
     return err;
 }
 
-esp_err_t NvsStore::erase(const char* key) const {
+esp_err_t NvsStore::erase(const char* key) const
+{
     Handle h(ns_, NVS_READWRITE);
     if (h.err() != ESP_OK) return h.err();
     esp_err_t err = nvs_erase_key(h.get(), key);
@@ -78,7 +88,8 @@ esp_err_t NvsStore::erase(const char* key) const {
     return err == ESP_ERR_NVS_NOT_FOUND ? ESP_OK : err;
 }
 
-esp_err_t NvsStore::eraseAll() const {
+esp_err_t NvsStore::eraseAll() const
+{
     Handle h(ns_, NVS_READWRITE);
     if (h.err() != ESP_OK) return h.err();
     esp_err_t err = nvs_erase_all(h.get());

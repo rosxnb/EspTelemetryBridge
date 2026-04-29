@@ -3,7 +3,8 @@
 #include "driver/ledc.h"
 #include "esp_log.h"
 
-namespace {
+namespace
+{
 constexpr const char* TAG = "led";
 constexpr ledc_mode_t kMode = LEDC_LOW_SPEED_MODE;
 constexpr ledc_channel_t kChannel = LEDC_CHANNEL_0;
@@ -13,7 +14,8 @@ constexpr uint32_t kMaxDuty = (1u << 13) - 1;
 constexpr uint64_t kTickUs = 20 * 1000;
 }  // namespace
 
-esp_err_t StatusLed::init(int gpio, bool active_low) {
+esp_err_t StatusLed::init(int gpio, bool active_low)
+{
     ledc_timer_config_t t = {};
     t.speed_mode = kMode;
     t.duty_resolution = kRes;
@@ -46,7 +48,8 @@ esp_err_t StatusLed::init(int gpio, bool active_low) {
     return err;
 }
 
-void StatusLed::onTick(void* arg) {
+void StatusLed::onTick(void* arg)
+{
     auto* self = static_cast<StatusLed*>(arg);
     const uint32_t t_ms = static_cast<uint32_t>(esp_timer_get_time() / 1000);
     const uint16_t permille = tb::ledBrightness(self->pattern(), t_ms);

@@ -5,12 +5,14 @@
 
 #include "esp_system.h"
 
-namespace tb {
+namespace tb
+{
 
-struct BootInfo {
+struct BootInfo
+{
     esp_reset_reason_t reason = ESP_RST_UNKNOWN;
-    uint32_t boot_count = 0;       // persisted, incremented every boot
-    uint32_t abnormal_count = 0;   // persisted: panics, watchdogs, brownouts
+    uint32_t boot_count = 0;      // persisted, incremented every boot
+    uint32_t abnormal_count = 0;  // persisted: panics, watchdogs, brownouts
 };
 
 /// Reads esp_reset_reason(), bumps the counters in NVS namespace "boot", logs a summary.

@@ -12,12 +12,14 @@
 #include "tb/nvs_store.hpp"
 #include "tb/task_wdt.hpp"
 
-namespace {
+namespace
+{
 constexpr const char* TAG = "node_a";
 App g_app;
 i2c_master_bus_handle_t g_i2c = nullptr;
 
-esp_err_t initI2c() {
+esp_err_t initI2c()
+{
     i2c_master_bus_config_t bus = {};
     bus.i2c_port = -1;  // auto-select
     bus.sda_io_num = static_cast<gpio_num_t>(cfg::kI2cSda);
@@ -28,7 +30,8 @@ esp_err_t initI2c() {
     return i2c_new_master_bus(&bus, &g_i2c);
 }
 
-void addSensors() {
+void addSensors()
+{
     SensorHub& hub = g_app.sensors;
     // Sensors live for the whole program; plain `new` once at boot, never freed.
 #if CONFIG_SOC_TEMP_SENSOR_SUPPORTED
@@ -51,7 +54,8 @@ void addSensors() {
     hub.initAll(nowMs());
 }
 
-void sensorTask(void*) {
+void sensorTask(void*)
+{
     tb::TaskWdt wdt;
     TickType_t last_wake = xTaskGetTickCount();
     while (true) {
@@ -63,16 +67,19 @@ void sensorTask(void*) {
 
 }  // namespace
 
-App& app() {
+App& app()
+{
     return g_app;
 }
 
-void refreshLed() {
+void refreshLed()
+{
     const NodeSnapshot s = g_app.state.get();
     g_app.led.setPattern(tb::patternForMode(s.led_mode, s.state));
 }
 
-void publishTransition(const tb::LinkTransition& t, uint32_t now_ms) {
+void publishTransition(const tb::LinkTransition& t, uint32_t now_ms)
+{
     ESP_LOGI(TAG, "STATE %s -> %s (%s)", tb::linkStateName(t.from), tb::linkStateName(t.to),
              tb::linkEventName(t.cause));
     g_app.state.update([&](NodeSnapshot& s) {
@@ -83,11 +90,13 @@ void publishTransition(const tb::LinkTransition& t, uint32_t now_ms) {
     refreshLed();
 }
 
-void startSensorTask() {
+void startSensorTask()
+{
     xTaskCreate(sensorTask, "sensor", 4096, nullptr, 5, nullptr);
 }
 
-extern "C" void app_main(void) {
+extern "C" void app_main(void)
+{
     ESP_LOGI(TAG, "EspTelemetryBridge Node A fw %u.%u, node id 0x%02X", cfg::kFwMajor, cfg::kFwMinor, cfg::kNodeId);
     ESP_ERROR_CHECK(tb::NvsStore::initFlash());
     tb::recordBoot();

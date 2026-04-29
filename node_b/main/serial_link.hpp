@@ -13,7 +13,8 @@
 
 #include "esp_err.h"
 
-class SerialLink {
+class SerialLink
+{
 public:
     using LineCallback = void (*)(const char* line, void* ctx);
 

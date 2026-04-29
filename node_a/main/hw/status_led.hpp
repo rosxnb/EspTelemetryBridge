@@ -9,7 +9,8 @@
 #include "esp_timer.h"
 #include "tb/led_pattern.hpp"
 
-class StatusLed {
+class StatusLed
+{
 public:
     esp_err_t init(int gpio, bool active_low);
     void setPattern(tb::LedPattern p) { pattern_.store(static_cast<uint8_t>(p)); }

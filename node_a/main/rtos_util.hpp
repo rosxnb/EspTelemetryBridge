@@ -7,7 +7,8 @@
 #include "freertos/FreeRTOS.h"
 #include "freertos/semphr.h"
 
-class Mutex {
+class Mutex
+{
 public:
     Mutex() { h_ = xSemaphoreCreateMutexStatic(&buf_); }
     Mutex(const Mutex&) = delete;
@@ -20,7 +21,8 @@ private:
     SemaphoreHandle_t h_;
 };
 
-class LockGuard {
+class LockGuard
+{
 public:
     explicit LockGuard(Mutex& m) : m_(m) { m_.lock(); }
     ~LockGuard() { m_.unlock(); }
@@ -32,6 +34,7 @@ private:
 };
 
 /// Milliseconds since boot. Wraps after ~49.7 days; all consumers use wrap-safe subtraction.
-inline uint32_t nowMs() {
+inline uint32_t nowMs()
+{
     return static_cast<uint32_t>(esp_timer_get_time() / 1000);
 }

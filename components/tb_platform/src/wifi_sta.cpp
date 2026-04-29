@@ -6,14 +6,17 @@
 #include "esp_log.h"
 #include "esp_wifi.h"
 
-namespace tb {
-namespace {
+namespace tb
+{
+namespace
+{
 constexpr const char* TAG = "wifi";
 constexpr uint32_t kBackoffMinMs = 1000;
 constexpr uint32_t kBackoffMaxMs = 30000;
 }  // namespace
 
-const char* wifiEventName(WifiEvent e) {
+const char* wifiEventName(WifiEvent e)
+{
     switch (e) {
         case WifiEvent::GotIp: return "got_ip";
         case WifiEvent::Disconnected: return "disconnected";
@@ -22,18 +25,21 @@ const char* wifiEventName(WifiEvent e) {
     return "?";
 }
 
-WifiSta& WifiSta::instance() {
+WifiSta& WifiSta::instance()
+{
     static WifiSta w;
     return w;
 }
 
-void WifiSta::formatIp(uint32_t ip, char* out, size_t cap) {
+void WifiSta::formatIp(uint32_t ip, char* out, size_t cap)
+{
     // ip is in network byte order as stored by lwIP: first octet in the lowest byte.
     std::snprintf(out, cap, "%u.%u.%u.%u", static_cast<unsigned>(ip & 0xFF), static_cast<unsigned>((ip >> 8) & 0xFF),
                   static_cast<unsigned>((ip >> 16) & 0xFF), static_cast<unsigned>((ip >> 24) & 0xFF));
 }
 
-esp_err_t WifiSta::init(Callback cb, void* ctx) {
+esp_err_t WifiSta::init(Callback cb, void* ctx)
+{
     cb_ = cb;
     ctx_ = ctx;
     esp_err_t err = esp_netif_init();
@@ -66,7 +72,8 @@ esp_err_t WifiSta::init(Callback cb, void* ctx) {
     return err;
 }
 
-esp_err_t WifiSta::connect(const char* ssid, const char* password) {
+esp_err_t WifiSta::connect(const char* ssid, const char* password)
+{
     if (ssid == nullptr || ssid[0] == '\0') return ESP_ERR_INVALID_ARG;
     wifi_config_t wc = {};
     std::strncpy(reinterpret_cast<char*>(wc.sta.ssid), ssid, sizeof(wc.sta.ssid));
@@ -88,29 +95,34 @@ esp_err_t WifiSta::connect(const char* ssid, const char* password) {
     return err;
 }
 
-void WifiSta::disconnect() {
+void WifiSta::disconnect()
+{
     want_connected_ = false;
     esp_timer_stop(retry_timer_);
     esp_wifi_disconnect();
 }
 
-esp_err_t WifiSta::setLowLatency(bool on) {
+esp_err_t WifiSta::setLowLatency(bool on)
+{
     const esp_err_t err = esp_wifi_set_ps(on ? WIFI_PS_NONE : WIFI_PS_MIN_MODEM);
     ESP_LOGI(TAG, "power save %s: %s", on ? "NONE (low latency)" : "MIN_MODEM", esp_err_to_name(err));
     return err;
 }
 
-int8_t WifiSta::rssi() const {
+int8_t WifiSta::rssi() const
+{
     if (!has_ip_) return 0;
     wifi_ap_record_t ap = {};
     return esp_wifi_sta_get_ap_info(&ap) == ESP_OK ? ap.rssi : 0;
 }
 
-void WifiSta::mac(uint8_t out[6]) const {
+void WifiSta::mac(uint8_t out[6]) const
+{
     if (esp_wifi_get_mac(WIFI_IF_STA, out) != ESP_OK) std::memset(out, 0, 6);
 }
 
-void WifiSta::scheduleRetry() {
+void WifiSta::scheduleRetry()
+{
     if (!want_connected_) return;
     ESP_LOGI(TAG, "retry in %lu ms", static_cast<unsigned long>(backoff_ms_));
     esp_timer_stop(retry_timer_);
@@ -118,14 +130,16 @@ void WifiSta::scheduleRetry() {
     backoff_ms_ = backoff_ms_ * 2 > kBackoffMaxMs ? kBackoffMaxMs : backoff_ms_ * 2;
 }
 
-void WifiSta::onRetryTimer(void* arg) {
+void WifiSta::onRetryTimer(void* arg)
+{
     auto* self = static_cast<WifiSta*>(arg);
     if (!self->want_connected_) return;
     ++self->reconnects_;
     esp_wifi_connect();
 }
 
-void WifiSta::onEvent(void* arg, esp_event_base_t base, int32_t id, void* data) {
+void WifiSta::onEvent(void* arg, esp_event_base_t base, int32_t id, void* data)
+{
     auto* self = static_cast<WifiSta*>(arg);
     if (base == WIFI_EVENT && id == WIFI_EVENT_STA_DISCONNECTED) {
         const auto* d = static_cast<const wifi_event_sta_disconnected_t*>(data);

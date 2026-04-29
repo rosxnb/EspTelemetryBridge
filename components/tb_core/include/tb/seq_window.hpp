@@ -10,9 +10,11 @@
 
 #include "tb/protocol.hpp"
 
-namespace tb {
+namespace tb
+{
 
-enum class SeqVerdict : uint8_t {
+enum class SeqVerdict : uint8_t
+{
     New,        // first time seen: process and forward
     Duplicate,  // seen before (a retransmit whose ACK was lost): re-ACK, do not forward
     Stale,      // older than the window: re-ACK, do not forward
@@ -20,11 +22,13 @@ enum class SeqVerdict : uint8_t {
 
 const char* seqVerdictName(SeqVerdict v);
 
-class SeqWindow {
+class SeqWindow
+{
 public:
     static constexpr uint32_t kSize = 64;
 
-    SeqVerdict check(uint32_t seq) {
+    SeqVerdict check(uint32_t seq)
+    {
         if (!primed_) {
             primed_ = true;
             top_ = seq;
@@ -48,7 +52,8 @@ public:
         return SeqVerdict::New;
     }
 
-    void reset() {
+    void reset()
+    {
         primed_ = false;
         bits_ = 0;
         top_ = 0;
@@ -65,10 +70,12 @@ private:
     uint32_t in_order_ = 0;
 };
 
-class PeerRx {
+class PeerRx
+{
 public:
     /// Classify a frame from this peer. Resets the window if the peer's uptime went backwards.
-    SeqVerdict onFrame(uint32_t seq, uint32_t uptime_ms) {
+    SeqVerdict onFrame(uint32_t seq, uint32_t uptime_ms)
+    {
         if (have_uptime_ && static_cast<int32_t>(max_uptime_ms_ - uptime_ms) > static_cast<int32_t>(kUptimeSlackMs)) {
             ++reboots_detected_;
             window_.reset();
@@ -78,7 +85,8 @@ public:
         have_uptime_ = true;
         return window_.check(seq);
     }
-    void reset() {
+    void reset()
+    {
         window_.reset();
         have_uptime_ = false;
     }

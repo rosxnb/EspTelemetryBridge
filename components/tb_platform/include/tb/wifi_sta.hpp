@@ -12,9 +12,11 @@
 #include "esp_netif.h"
 #include "esp_timer.h"
 
-namespace tb {
+namespace tb
+{
 
-enum class WifiEvent : uint8_t {
+enum class WifiEvent : uint8_t
+{
     GotIp,          // associated and DHCP done
     Disconnected,   // lost a working connection
     ConnectFailed,  // an attempt failed before getting an IP (reason = 802.11 reason code)
@@ -22,7 +24,8 @@ enum class WifiEvent : uint8_t {
 
 const char* wifiEventName(WifiEvent e);
 
-class WifiSta {
+class WifiSta
+{
 public:
     /// Called from the ESP event task: keep it short (post to a queue).
     using Callback = void (*)(WifiEvent ev, uint8_t reason, void* ctx);
@@ -39,8 +42,8 @@ public:
     esp_err_t setLowLatency(bool on);
 
     bool hasIp() const { return has_ip_.load(); }
-    uint32_t ipv4() const { return ip_.load(); }      // network byte order
-    uint32_t gateway() const { return gw_.load(); }   // network byte order
+    uint32_t ipv4() const { return ip_.load(); }     // network byte order
+    uint32_t gateway() const { return gw_.load(); }  // network byte order
     /// RSSI of the current AP, 0 if not associated.
     int8_t rssi() const;
     void mac(uint8_t out[6]) const;

@@ -10,8 +10,10 @@
 
 using namespace tb;
 
-namespace {
-size_t frameFor(uint32_t seq, uint8_t* out) {
+namespace
+{
+size_t frameFor(uint32_t seq, uint8_t* out)
+{
     Header h;
     h.type = MsgType::Telemetry;
     h.flags = frame_flags::kAckReq;
@@ -23,7 +25,8 @@ size_t frameFor(uint32_t seq, uint8_t* out) {
 }
 }  // namespace
 
-TEST_CASE("markRetransmit sets flag and keeps frame valid") {
+TEST_CASE("markRetransmit sets flag and keeps frame valid")
+{
     uint8_t f[kMaxFrame];
     const size_t n = frameFor(7, f);
     CHECK(markRetransmit(f, n));
@@ -33,7 +36,8 @@ TEST_CASE("markRetransmit sets flag and keeps frame valid") {
     CHECK(!markRetransmit(f, 3));
 }
 
-TEST_CASE("ack tracker: ack on first try gives RTT and frees slot") {
+TEST_CASE("ack tracker: ack on first try gives RTT and frees slot")
+{
     AckTracker t;
     uint8_t f[kMaxFrame];
     const size_t n = frameFor(1, f);
@@ -47,7 +51,8 @@ TEST_CASE("ack tracker: ack on first try gives RTT and frees slot") {
     CHECK_EQ(t.stats().unknown_acks, 1u);
 }
 
-TEST_CASE("ack tracker: window limit") {
+TEST_CASE("ack tracker: window limit")
+{
     AckTrackerConfig c;
     c.max_in_flight = 2;
     AckTracker t(c);
@@ -59,7 +64,8 @@ TEST_CASE("ack tracker: window limit") {
     CHECK(!t.track(3, f, n, 0));
 }
 
-TEST_CASE("ack tracker: retransmits with backoff, then lost") {
+TEST_CASE("ack tracker: retransmits with backoff, then lost")
+{
     AckTracker t;  // base RTO 300, 3 retries
     uint8_t f[kMaxFrame];
     const size_t n = frameFor(9, f);
@@ -88,7 +94,8 @@ TEST_CASE("ack tracker: retransmits with backoff, then lost") {
     CHECK_EQ(t.inFlight(), 0u);
 }
 
-TEST_CASE("ack tracker: Karn's rule ignores RTT of retransmitted frames") {
+TEST_CASE("ack tracker: Karn's rule ignores RTT of retransmitted frames")
+{
     AckTracker t;
     uint8_t f[kMaxFrame];
     const size_t n = frameFor(1, f);
@@ -99,7 +106,8 @@ TEST_CASE("ack tracker: Karn's rule ignores RTT of retransmitted frames") {
     CHECK_EQ(t.srttMs(), 0xFFFF);  // never sampled
 }
 
-TEST_CASE("ack tracker: adaptive RTO follows a slow link, capped") {
+TEST_CASE("ack tracker: adaptive RTO follows a slow link, capped")
+{
     AckTracker t;
     uint8_t f[kMaxFrame];
     const size_t n = frameFor(1, f);
@@ -113,7 +121,8 @@ TEST_CASE("ack tracker: adaptive RTO follows a slow link, capped") {
     CHECK(t.nextDeadlineIn(50100).has_value());
 }
 
-TEST_CASE("seq window: new, duplicate, stale, reorder, wrap") {
+TEST_CASE("seq window: new, duplicate, stale, reorder, wrap")
+{
     SeqWindow w;
     CHECK(w.check(100) == SeqVerdict::New);
     CHECK(w.check(101) == SeqVerdict::New);
@@ -133,7 +142,8 @@ TEST_CASE("seq window: new, duplicate, stale, reorder, wrap") {
     CHECK_EQ(wrap.inOrderRun(), 3);
 }
 
-TEST_CASE("peer rx: detects reboot by uptime but tolerates old retransmits") {
+TEST_CASE("peer rx: detects reboot by uptime but tolerates old retransmits")
+{
     PeerRx p;
     CHECK(p.onFrame(50, 600000) == SeqVerdict::New);
     CHECK(p.onFrame(51, 601000) == SeqVerdict::New);
@@ -147,7 +157,8 @@ TEST_CASE("peer rx: detects reboot by uptime but tolerates old retransmits") {
     CHECK(p.onFrame(1, 4000) == SeqVerdict::New);
 }
 
-TEST_CASE("fault injector: modes and statistics") {
+TEST_CASE("fault injector: modes and statistics")
+{
     FaultInjector f(42);
     uint8_t buf[32] = {};
     CHECK(f.onRx(buf, sizeof buf, 0));
@@ -180,7 +191,8 @@ TEST_CASE("fault injector: modes and statistics") {
     CHECK(!parseFaultMode("bogus", m));
 }
 
-TEST_CASE("backoff doubles and caps") {
+TEST_CASE("backoff doubles and caps")
+{
     Backoff b(1000, 8000);
     CHECK_EQ(b.next(), 1000u);
     CHECK_EQ(b.next(), 2000u);
@@ -193,14 +205,17 @@ TEST_CASE("backoff doubles and caps") {
 
 // End-to-end model of the radio link: Node A's tracker + FSM against Node B's PeerRx and fault
 // injector, with a fixed one-way latency. Verifies the properties the HIL suite checks on hardware.
-namespace {
-struct SimResult {
+namespace
+{
+struct SimResult
+{
     uint32_t sent = 0, delivered = 0, dup_suppressed = 0, lost = 0, retx = 0;
     bool degraded_seen = false;
     LinkState final_state = LinkState::Boot;
 };
 
-SimResult simulate(FaultMode mode, uint8_t pct, uint32_t blackout_ms, uint32_t seconds) {
+SimResult simulate(FaultMode mode, uint8_t pct, uint32_t blackout_ms, uint32_t seconds)
+{
     AckTracker tx;
     LinkFsm fsm;
     PeerRx rx;
@@ -208,10 +223,13 @@ SimResult simulate(FaultMode mode, uint8_t pct, uint32_t blackout_ms, uint32_t s
     fsm.onEvent(LinkEvent::CredsPresent, 0);
     fsm.onEvent(LinkEvent::WifiConnected, 0);
     fsm.onEvent(LinkEvent::PeerFound, 0);
-    if (mode == FaultMode::Blackout) fi.set(mode, 0, 5000, blackout_ms);
-    else fi.set(mode, pct);
+    if (mode == FaultMode::Blackout)
+        fi.set(mode, 0, 5000, blackout_ms);
+    else
+        fi.set(mode, pct);
 
-    struct InFlight {
+    struct InFlight
+    {
         uint32_t at;
         std::vector<uint8_t> bytes;
         bool to_b;
@@ -285,7 +303,8 @@ SimResult simulate(FaultMode mode, uint8_t pct, uint32_t blackout_ms, uint32_t s
 }
 }  // namespace
 
-TEST_CASE("sim: clean link delivers everything with no retransmits") {
+TEST_CASE("sim: clean link delivers everything with no retransmits")
+{
     const SimResult r = simulate(FaultMode::None, 0, 0, 60);
     CHECK_EQ(r.delivered, r.sent);
     CHECK_EQ(r.retx, 0u);
@@ -293,7 +312,8 @@ TEST_CASE("sim: clean link delivers everything with no retransmits") {
     CHECK(r.final_state == LinkState::Linked);
 }
 
-TEST_CASE("sim: 30% ACK loss -> retransmits, duplicates suppressed, no data loss") {
+TEST_CASE("sim: 30% ACK loss -> retransmits, duplicates suppressed, no data loss")
+{
     const SimResult r = simulate(FaultMode::DropAck, 30, 0, 120);
     CHECK(r.retx > 0);
     CHECK(r.dup_suppressed > 0);
@@ -301,21 +321,24 @@ TEST_CASE("sim: 30% ACK loss -> retransmits, duplicates suppressed, no data loss
     CHECK(r.final_state == LinkState::Linked);
 }
 
-TEST_CASE("sim: 50% corruption -> CRC rejects, retransmits recover most frames") {
+TEST_CASE("sim: 50% corruption -> CRC rejects, retransmits recover most frames")
+{
     const SimResult r = simulate(FaultMode::Corrupt, 50, 0, 120);
     CHECK(r.retx > 0);
     CHECK(r.delivered + r.lost >= r.sent - 4);  // 4 may still be in flight at the end
     CHECK(r.delivered * 10 >= r.sent * 8);      // >= 80 % delivered despite 50 % corruption
 }
 
-TEST_CASE("sim: 8 s blackout -> DEGRADED then recovers to LINKED") {
+TEST_CASE("sim: 8 s blackout -> DEGRADED then recovers to LINKED")
+{
     const SimResult r = simulate(FaultMode::Blackout, 0, 8000, 40);
     CHECK(r.degraded_seen);
     CHECK(r.lost >= 3);
     CHECK(r.final_state == LinkState::Linked);
 }
 
-TEST_CASE("sim: 20 s blackout -> degraded timeout to DISCOVERING") {
+TEST_CASE("sim: 20 s blackout -> degraded timeout to DISCOVERING")
+{
     const SimResult r = simulate(FaultMode::Blackout, 0, 20000, 40);
     CHECK(r.degraded_seen);
     CHECK(r.final_state == LinkState::Discovering);

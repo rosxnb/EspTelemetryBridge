@@ -5,9 +5,11 @@
 
 #include "tb/seq_window.hpp"
 
-namespace tb {
+namespace tb
+{
 
-const char* seqVerdictName(SeqVerdict v) {
+const char* seqVerdictName(SeqVerdict v)
+{
     switch (v) {
         case SeqVerdict::New: return "new";
         case SeqVerdict::Duplicate: return "duplicate";
@@ -16,7 +18,8 @@ const char* seqVerdictName(SeqVerdict v) {
     return "?";
 }
 
-const char* faultModeName(FaultMode m) {
+const char* faultModeName(FaultMode m)
+{
     switch (m) {
         case FaultMode::None: return "NONE";
         case FaultMode::DropAck: return "DROP_ACK";
@@ -27,7 +30,8 @@ const char* faultModeName(FaultMode m) {
     return "?";
 }
 
-bool parseFaultMode(const char* s, FaultMode& out) {
+bool parseFaultMode(const char* s, FaultMode& out)
+{
     if (s == nullptr) return false;
     for (uint8_t i = 0; i <= static_cast<uint8_t>(FaultMode::Blackout); ++i) {
         const auto m = static_cast<FaultMode>(i);
@@ -39,34 +43,37 @@ bool parseFaultMode(const char* s, FaultMode& out) {
     return false;
 }
 
-void FaultInjector::set(FaultMode mode, uint8_t pct, uint32_t now_ms, uint32_t duration_ms) {
+void FaultInjector::set(FaultMode mode, uint8_t pct, uint32_t now_ms, uint32_t duration_ms)
+{
     mode_ = mode;
     pct_ = pct > 100 ? 100 : pct;
     blackout_until_ms_ = mode == FaultMode::Blackout ? now_ms + duration_ms : 0;
     if (mode == FaultMode::Blackout && blackout_until_ms_ == 0) blackout_until_ms_ = 1;
 }
 
-void FaultInjector::expire(uint32_t now_ms) {
+void FaultInjector::expire(uint32_t now_ms)
+{
     if (mode_ == FaultMode::Blackout && static_cast<int32_t>(now_ms - blackout_until_ms_) >= 0) {
         mode_ = FaultMode::None;  // blackout ends by itself
         blackout_until_ms_ = 0;
     }
 }
 
-bool FaultInjector::blackoutActive(uint32_t now_ms) const {
+bool FaultInjector::blackoutActive(uint32_t now_ms) const
+{
     return mode_ == FaultMode::Blackout && static_cast<int32_t>(now_ms - blackout_until_ms_) < 0;
 }
 
-uint32_t FaultInjector::blackoutRemainingMs(uint32_t now_ms) const {
+uint32_t FaultInjector::blackoutRemainingMs(uint32_t now_ms) const
+{
     return blackoutActive(now_ms) ? blackout_until_ms_ - now_ms : 0;
 }
 
-bool FaultInjector::onRx(uint8_t* buf, size_t len, uint32_t now_ms) {
+bool FaultInjector::onRx(uint8_t* buf, size_t len, uint32_t now_ms)
+{
     expire(now_ms);
     switch (mode_) {
-        case FaultMode::Blackout:
-            ++stats_.blackout_drops;
-            return false;
+        case FaultMode::Blackout: ++stats_.blackout_drops; return false;
         case FaultMode::DropPacket:
             if (rng_.chance(pct_)) {
                 ++stats_.dropped_packets;
@@ -80,12 +87,12 @@ bool FaultInjector::onRx(uint8_t* buf, size_t len, uint32_t now_ms) {
                 ++stats_.corrupted;
             }
             return true;
-        default:
-            return true;
+        default: return true;
     }
 }
 
-bool FaultInjector::allowAck(uint32_t now_ms) {
+bool FaultInjector::allowAck(uint32_t now_ms)
+{
     expire(now_ms);
     if (mode_ == FaultMode::Blackout) {
         ++stats_.blackout_drops;
@@ -98,7 +105,8 @@ bool FaultInjector::allowAck(uint32_t now_ms) {
     return true;
 }
 
-bool FaultInjector::allowTx(uint32_t now_ms) {
+bool FaultInjector::allowTx(uint32_t now_ms)
+{
     expire(now_ms);
     if (mode_ == FaultMode::Blackout) {
         ++stats_.blackout_drops;

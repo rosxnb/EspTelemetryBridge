@@ -15,20 +15,24 @@
 #include "tb/protocol.hpp"
 #include "tb/util.hpp"
 
-namespace tb {
+namespace tb
+{
 
-struct AckTrackerConfig {
+struct AckTrackerConfig
+{
     uint8_t max_in_flight = 4;
     uint8_t max_retries = 3;
     uint32_t base_rto_ms = 300;
     uint32_t max_rto_ms = 3000;
 };
 
-class AckTracker {
+class AckTracker
+{
 public:
     static constexpr size_t kMaxSlots = 8;
 
-    struct Slot {
+    struct Slot
+    {
         bool used = false;
         uint32_t seq = 0;
         uint32_t first_tx_ms = 0;
@@ -38,7 +42,8 @@ public:
         std::array<uint8_t, kMaxFrame> frame{};
     };
 
-    struct Stats {
+    struct Stats
+    {
         uint32_t tracked = 0;
         uint32_t acked = 0;
         uint32_t retransmits = 0;
@@ -62,7 +67,8 @@ public:
     /// resend (already flagged RETRANSMIT with a fresh CRC); `lost(uint32_t seq)` for each frame
     /// that ran out of retries.
     template <typename Retx, typename Lost>
-    void poll(uint32_t now_ms, Retx&& retransmit, Lost&& lost) {
+    void poll(uint32_t now_ms, Retx&& retransmit, Lost&& lost)
+    {
         for (Slot& s : slots_) {
             if (!s.used || static_cast<int32_t>(now_ms - s.deadline_ms) < 0) continue;
             if (s.retries >= cfg_.max_retries) {

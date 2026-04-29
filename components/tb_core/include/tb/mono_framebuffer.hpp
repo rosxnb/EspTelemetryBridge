@@ -7,9 +7,11 @@
 #include <cstddef>
 #include <cstdint>
 
-namespace tb {
+namespace tb
+{
 
-class MonoFramebuffer {
+class MonoFramebuffer
+{
 public:
     static constexpr int kWidth = 128;
     static constexpr int kHeight = 64;

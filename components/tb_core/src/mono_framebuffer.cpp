@@ -1,7 +1,9 @@
 #include "tb/mono_framebuffer.hpp"
 
-namespace tb {
-namespace {
+namespace tb
+{
+namespace
+{
 
 // Classic 5x7 bitmap font, columns left->right, bit0 = top pixel. ASCII 0x20..0x7E.
 constexpr uint8_t kFont[95][5] = {
@@ -41,34 +43,40 @@ constexpr uint8_t kFont[95][5] = {
 
 }  // namespace
 
-const uint8_t* glyph5x7(char c) {
+const uint8_t* glyph5x7(char c)
+{
     const unsigned char u = static_cast<unsigned char>(c);
     if (u < 0x20 || u > 0x7E) return kFont['?' - 0x20];
     return kFont[u - 0x20];
 }
 
-void MonoFramebuffer::setPixel(int x, int y, bool on) {
+void MonoFramebuffer::setPixel(int x, int y, bool on)
+{
     if (x < 0 || x >= kWidth || y < 0 || y >= kHeight) return;
     uint8_t& b = buf_[static_cast<size_t>((y / 8) * kWidth + x)];
     const uint8_t mask = static_cast<uint8_t>(1u << (y % 8));
     b = on ? static_cast<uint8_t>(b | mask) : static_cast<uint8_t>(b & ~mask);
 }
 
-bool MonoFramebuffer::getPixel(int x, int y) const {
+bool MonoFramebuffer::getPixel(int x, int y) const
+{
     if (x < 0 || x >= kWidth || y < 0 || y >= kHeight) return false;
     return (buf_[static_cast<size_t>((y / 8) * kWidth + x)] >> (y % 8)) & 1u;
 }
 
-void MonoFramebuffer::hline(int x0, int x1, int y) {
+void MonoFramebuffer::hline(int x0, int x1, int y)
+{
     for (int x = x0; x <= x1; ++x) setPixel(x, y, true);
 }
 
-void MonoFramebuffer::fillRect(int x, int y, int w, int h, bool on) {
+void MonoFramebuffer::fillRect(int x, int y, int w, int h, bool on)
+{
     for (int j = y; j < y + h; ++j)
         for (int i = x; i < x + w; ++i) setPixel(i, j, on);
 }
 
-void MonoFramebuffer::drawChar(int x, int y, char c, bool invert) {
+void MonoFramebuffer::drawChar(int x, int y, char c, bool invert)
+{
     const uint8_t* g = glyph5x7(c);
     for (int col = 0; col < kCharW; ++col) {
         const uint8_t bits = col < 5 ? g[col] : 0;
@@ -79,19 +87,22 @@ void MonoFramebuffer::drawChar(int x, int y, char c, bool invert) {
     }
 }
 
-int MonoFramebuffer::drawText(int x, int y, const char* s, bool invert) {
+int MonoFramebuffer::drawText(int x, int y, const char* s, bool invert)
+{
     if (s == nullptr) return x;
     for (; *s != '\0' && x <= kWidth - kCharW; ++s, x += kCharW) drawChar(x, y, *s, invert);
     return x;
 }
 
-void MonoFramebuffer::textRow(int row, const char* s, bool invert) {
+void MonoFramebuffer::textRow(int row, const char* s, bool invert)
+{
     const int y = row * kCharH;
     fillRect(0, y, kWidth, kCharH, invert);
     drawText(1, y, s, invert);
 }
 
-void MonoFramebuffer::bar(int x, int y, int w, int h, uint16_t permille) {
+void MonoFramebuffer::bar(int x, int y, int w, int h, uint16_t permille)
+{
     if (permille > 1000) permille = 1000;
     fillRect(x, y, w, h, false);
     hline(x, x + w - 1, y);

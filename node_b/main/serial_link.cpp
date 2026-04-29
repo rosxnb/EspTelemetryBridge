@@ -14,19 +14,22 @@
 #include "tb/json_writer.hpp"
 #include "tb/task_wdt.hpp"
 
-namespace {
+namespace
+{
 constexpr uart_port_t kUart = UART_NUM_0;
 constexpr size_t kMsgBufBytes = 8192;
 constexpr size_t kMaxLine = 1024;
 constexpr size_t kMaxRxLine = 200;
 }  // namespace
 
-SerialLink& SerialLink::instance() {
+SerialLink& SerialLink::instance()
+{
     static SerialLink s;
     return s;
 }
 
-esp_err_t SerialLink::init(int baud) {
+esp_err_t SerialLink::init(int baud)
+{
     uart_config_t uc = {};
     uc.baud_rate = baud;
     uc.data_bits = UART_DATA_8_BITS;
@@ -48,13 +51,15 @@ esp_err_t SerialLink::init(int baud) {
     return ESP_OK;
 }
 
-void SerialLink::startRx(LineCallback cb, void* ctx) {
+void SerialLink::startRx(LineCallback cb, void* ctx)
+{
     cb_ = cb;
     ctx_ = ctx;
     xTaskCreate(rxTask, "ser_rx", 4096, this, 5, nullptr);
 }
 
-bool SerialLink::writeLine(const char* s, size_t len) {
+bool SerialLink::writeLine(const char* s, size_t len)
+{
     if (msgbuf_ == nullptr || len == 0 || len >= kMaxLine) {
         ++dropped_;
         return false;
@@ -75,7 +80,8 @@ bool SerialLink::writeLine(const char* s, size_t len) {
     return true;
 }
 
-void SerialLink::txTask(void* arg) {
+void SerialLink::txTask(void* arg)
+{
     auto* self = static_cast<SerialLink*>(arg);
     auto mb = static_cast<MessageBufferHandle_t>(self->msgbuf_);
     tb::TaskWdt wdt;
@@ -89,7 +95,8 @@ void SerialLink::txTask(void* arg) {
     }
 }
 
-void SerialLink::rxTask(void* arg) {
+void SerialLink::rxTask(void* arg)
+{
     auto* self = static_cast<SerialLink*>(arg);
     tb::TaskWdt wdt;
     char line[kMaxRxLine + 1];
@@ -122,7 +129,8 @@ void SerialLink::rxTask(void* arg) {
     }
 }
 
-int SerialLink::logHook(const char* fmt, va_list ap) {
+int SerialLink::logHook(const char* fmt, va_list ap)
+{
     // Kept small: this runs on the stack of whatever task logged (Wi-Fi, lwIP, esp_timer, ...).
     char msg[128];
     int n = std::vsnprintf(msg, sizeof msg, fmt, ap);

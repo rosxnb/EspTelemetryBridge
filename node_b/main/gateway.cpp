@@ -29,7 +29,11 @@ constexpr size_t kMaxRxPerLoop = 8;
 constexpr size_t kJsonCap = 1000;
 constexpr size_t kPendingCmds = 4;
 
-enum class MsgKind : uint8_t { Line, Wifi };
+enum class MsgKind : uint8_t
+{
+    Line,
+    Wifi
+};
 
 struct GwMsg
 {
@@ -296,12 +300,8 @@ void Gateway::execute(const tb::HostCommand& c, uint32_t now)
                     "BLACKOUT ms|SEED n|INJECT sensor value [hold_s]|CMD PERIOD ms|CLEAR [s]|LED m|PROFILE p|"
                     "REBOOT|FORGET_WIFI|REBOOT");
             break;
-        case tb::HostCmd::Ping:
-            respond(c.id, c.name, true);
-            break;
-        case tb::HostCmd::Status:
-            respondStatus(c.id, now);
-            break;
+        case tb::HostCmd::Ping: respond(c.id, c.name, true); break;
+        case tb::HostCmd::Status: respondStatus(c.id, now); break;
         case tb::HostCmd::Stats: {
             char buf[kJsonCap];
             tb::JsonWriter j(buf, sizeof buf);
@@ -356,8 +356,7 @@ void Gateway::execute(const tb::HostCommand& c, uint32_t now)
             }
             break;
         }
-        case tb::HostCmd::Invalid:
-            break;
+        case tb::HostCmd::Invalid: break;
     }
 }
 
@@ -531,12 +530,8 @@ void Gateway::forwardEvent(const tb::FrameView& f, uint32_t now)
             j.str("from", tb::linkStateName(static_cast<tb::LinkState>(e.arg0)));
             j.str("to", tb::linkStateName(static_cast<tb::LinkState>(e.arg1))).unum("cause", e.arg2);
             break;
-        case tb::EventCode::SensorFault:
-            j.str("sensor", tb::sensorName(e.arg1)).boolean("faulted", e.arg0 != 0);
-            break;
-        case tb::EventCode::WifiLost:
-            j.unum("outage_ms", e.arg2);
-            break;
+        case tb::EventCode::SensorFault: j.str("sensor", tb::sensorName(e.arg1)).boolean("faulted", e.arg0 != 0); break;
+        case tb::EventCode::WifiLost: j.unum("outage_ms", e.arg2); break;
     }
     j.endObject();
     emit(j);
@@ -643,14 +638,9 @@ void Gateway::onDatagram(uint8_t* buf, size_t len, const tb::UdpPeer& from, uint
     }
     switch (f.hdr.type) {
         case tb::MsgType::Telemetry:
-        case tb::MsgType::Event:
-            onReliable(f, from, now);
-            break;
-        case tb::MsgType::Ack:
-            onAck(f, now);
-            break;
-        default:
-            break;
+        case tb::MsgType::Event: onReliable(f, from, now); break;
+        case tb::MsgType::Ack: onAck(f, now); break;
+        default: break;
     }
 }
 

@@ -5,7 +5,8 @@
 
 #include "sdkconfig.h"
 
-namespace cfg {
+namespace cfg
+{
 
 constexpr uint8_t kNodeId = CONFIG_TB_NODE_ID;
 constexpr uint8_t kFwMajor = 1;
@@ -41,7 +42,8 @@ constexpr uint8_t kMaxInFlight = CONFIG_TB_MAX_IN_FLIGHT;
 static_assert(kGatewayPort != kDataPort, "gateway and local UDP ports must differ");
 
 /// Pins an application must not claim on this chip: strapping, USB-JTAG, SPI flash, console UART.
-constexpr bool isReservedPin(int g) {
+constexpr bool isReservedPin(int g)
+{
 #if CONFIG_IDF_TARGET_ESP32C6
     return g == 4 || g == 5 || g == 8 || g == 9 || g == 15 || g == 12 || g == 13 || g == 16 || g == 17 ||
            (g >= 24 && g <= 30);

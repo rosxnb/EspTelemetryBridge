@@ -5,15 +5,18 @@
 #include <cstddef>
 #include <cstdint>
 
-namespace tb {
+namespace tb
+{
 
-struct UdpPeer {
+struct UdpPeer
+{
     uint32_t ip = 0;  // network byte order
     uint16_t port = 0;
     bool valid() const { return ip != 0 && port != 0; }
 };
 
-class UdpLink {
+class UdpLink
+{
 public:
     ~UdpLink() { close(); }
 

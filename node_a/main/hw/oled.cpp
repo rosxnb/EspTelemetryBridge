@@ -4,11 +4,13 @@
 #include "esp_lcd_io_i2c.h"
 #include "esp_log.h"
 
-namespace {
+namespace
+{
 constexpr const char* TAG = "oled";
 }
 
-esp_err_t Oled::init(i2c_master_bus_handle_t bus, uint8_t addr, uint32_t scl_hz, bool rotate180) {
+esp_err_t Oled::init(i2c_master_bus_handle_t bus, uint8_t addr, uint32_t scl_hz, bool rotate180)
+{
     esp_err_t err = i2c_master_probe(bus, addr, 50);
     if (err != ESP_OK) {
         ESP_LOGW(TAG, "no SSD1306 at 0x%02X (%s) - continuing headless", addr, esp_err_to_name(err));
@@ -48,10 +50,11 @@ esp_err_t Oled::init(i2c_master_bus_handle_t bus, uint8_t addr, uint32_t scl_hz,
     return ESP_OK;
 }
 
-esp_err_t Oled::flush(const tb::MonoFramebuffer& fb) {
+esp_err_t Oled::flush(const tb::MonoFramebuffer& fb)
+{
     if (panel_ == nullptr) return ESP_ERR_INVALID_STATE;
-    const esp_err_t err = esp_lcd_panel_draw_bitmap(panel_, 0, 0, tb::MonoFramebuffer::kWidth,
-                                                    tb::MonoFramebuffer::kHeight, fb.data());
+    const esp_err_t err =
+        esp_lcd_panel_draw_bitmap(panel_, 0, 0, tb::MonoFramebuffer::kWidth, tb::MonoFramebuffer::kHeight, fb.data());
     if (err != ESP_OK) ++flush_errors_;
     return err;
 }

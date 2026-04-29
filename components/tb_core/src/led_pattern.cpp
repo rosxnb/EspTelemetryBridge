@@ -1,12 +1,15 @@
 #include "tb/led_pattern.hpp"
 
-namespace tb {
-namespace {
+namespace tb
+{
+namespace
+{
 
 constexpr uint16_t kFull = 1000;
 
 // On for `on_ms` at each of `count` pulses spaced `spacing_ms` apart, then dark for the rest of `period_ms`.
-uint16_t pulses(uint32_t t, uint32_t count, uint32_t on_ms, uint32_t spacing_ms, uint32_t period_ms) {
+uint16_t pulses(uint32_t t, uint32_t count, uint32_t on_ms, uint32_t spacing_ms, uint32_t period_ms)
+{
     const uint32_t phase = t % period_ms;
     for (uint32_t i = 0; i < count; ++i) {
         const uint32_t start = i * spacing_ms;
@@ -19,7 +22,8 @@ uint16_t pulses(uint32_t t, uint32_t count, uint32_t on_ms, uint32_t spacing_ms,
 constexpr uint8_t kSos[] = {1, 1, 1, 1, 1, 3,   // S: on,off,on,off,on,(letter gap)
                             3, 1, 3, 1, 3, 3,   // O
                             1, 1, 1, 1, 1, 7};  // S + word gap
-uint16_t sos(uint32_t t) {
+uint16_t sos(uint32_t t)
+{
     constexpr uint32_t kUnit = 150;
     uint32_t total = 0;
     for (uint8_t u : kSos) total += u;
@@ -33,7 +37,8 @@ uint16_t sos(uint32_t t) {
 
 }  // namespace
 
-LedPattern patternForState(LinkState s) {
+LedPattern patternForState(LinkState s)
+{
     switch (s) {
         case LinkState::Boot: return LedPattern::Solid;
         case LinkState::Provisioning: return LedPattern::DoubleBlink;
@@ -46,7 +51,8 @@ LedPattern patternForState(LinkState s) {
     return LedPattern::Off;
 }
 
-LedPattern patternForMode(LedMode mode, LinkState s) {
+LedPattern patternForMode(LedMode mode, LinkState s)
+{
     switch (mode) {
         case LedMode::Auto: return patternForState(s);
         case LedMode::Off: return LedPattern::Off;
@@ -57,7 +63,8 @@ LedPattern patternForMode(LedMode mode, LinkState s) {
     return patternForState(s);
 }
 
-const char* ledPatternName(LedPattern p) {
+const char* ledPatternName(LedPattern p)
+{
     switch (p) {
         case LedPattern::Off: return "off";
         case LedPattern::Solid: return "solid";
@@ -71,7 +78,8 @@ const char* ledPatternName(LedPattern p) {
     return "?";
 }
 
-uint16_t ledBrightness(LedPattern p, uint32_t t) {
+uint16_t ledBrightness(LedPattern p, uint32_t t)
+{
     switch (p) {
         case LedPattern::Off: return 0;
         case LedPattern::Solid: return kFull;

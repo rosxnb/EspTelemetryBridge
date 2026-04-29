@@ -3,17 +3,25 @@
 
 #include <cstdint>
 
-namespace tb {
+namespace tb
+{
 
-enum class ButtonEvent : uint8_t { None, ShortPress, LongPress };
+enum class ButtonEvent : uint8_t
+{
+    None,
+    ShortPress,
+    LongPress
+};
 
-class Debouncer {
+class Debouncer
+{
 public:
     Debouncer(uint32_t stable_ms = 30, uint32_t long_ms = 1500) : stable_ms_(stable_ms), long_ms_(long_ms) {}
 
     /// `pressed` is the raw (already polarity-corrected) level. Returns at most one event per press:
     /// LongPress fires while still held once `long_ms` elapses; ShortPress fires on release.
-    ButtonEvent update(bool pressed, uint32_t now_ms) {
+    ButtonEvent update(bool pressed, uint32_t now_ms)
+    {
         if (pressed != raw_) {
             raw_ = pressed;
             raw_since_ = now_ms;

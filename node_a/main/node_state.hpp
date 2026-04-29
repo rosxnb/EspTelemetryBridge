@@ -8,18 +8,20 @@
 #include "tb/led_pattern.hpp"
 #include "tb/protocol.hpp"
 
-struct LinkStats {
-    uint32_t seq = 0;       // last sequence number used
-    uint32_t tx = 0;        // telemetry frames sent (first transmissions)
-    uint32_t acked = 0;     // frames acknowledged
-    uint32_t retx = 0;      // retransmissions
-    uint32_t lost = 0;      // frames given up after max retries
-    uint32_t rx_bad = 0;    // datagrams rejected by the decoder
-    uint32_t cmds = 0;      // commands executed
+struct LinkStats
+{
+    uint32_t seq = 0;     // last sequence number used
+    uint32_t tx = 0;      // telemetry frames sent (first transmissions)
+    uint32_t acked = 0;   // frames acknowledged
+    uint32_t retx = 0;    // retransmissions
+    uint32_t lost = 0;    // frames given up after max retries
+    uint32_t rx_bad = 0;  // datagrams rejected by the decoder
+    uint32_t cmds = 0;    // commands executed
     uint16_t rtt_ms = 0xFFFF;
 };
 
-struct NodeSnapshot {
+struct NodeSnapshot
+{
     tb::LinkState state = tb::LinkState::Boot;
     uint32_t state_since_ms = 0;
     uint32_t transitions = 0;
@@ -33,14 +35,17 @@ struct NodeSnapshot {
     tb::LedMode led_mode = tb::LedMode::Auto;
 };
 
-class NodeState {
+class NodeState
+{
 public:
-    NodeSnapshot get() const {
+    NodeSnapshot get() const
+    {
         LockGuard g(mu_);
         return s_;
     }
     template <typename F>
-    void update(F&& f) {
+    void update(F&& f)
+    {
         LockGuard g(mu_);
         f(s_);
     }

@@ -29,7 +29,8 @@
 #include "tb/udp_link.hpp"
 #include "tb/wifi_sta.hpp"
 
-namespace {
+namespace
+{
 
 constexpr const char* TAG = "link";
 constexpr const char* kNvsNs = "wifi";
@@ -37,9 +38,16 @@ constexpr uint32_t kSelectMs = 20;
 constexpr size_t kMaxRxPerLoop = 8;
 constexpr size_t kEventRing = 8;
 
-enum class EvType : uint8_t { Wifi, Creds, Forget, SensorFault };
+enum class EvType : uint8_t
+{
+    Wifi,
+    Creds,
+    Forget,
+    SensorFault
+};
 
-struct Ev {
+struct Ev
+{
     EvType type;
     uint8_t a;  // Wifi: tb::WifiEvent, SensorFault: sensor id
     uint8_t b;  // Wifi: reason, SensorFault: faulted
@@ -49,11 +57,13 @@ struct Ev {
 
 QueueHandle_t g_q = nullptr;
 
-void postEv(const Ev& ev) {
+void postEv(const Ev& ev)
+{
     if (g_q == nullptr || xQueueSend(g_q, &ev, 0) != pdTRUE) ESP_LOGW(TAG, "event queue full, dropped");
 }
 
-void scheduleReboot(uint32_t delay_ms) {
+void scheduleReboot(uint32_t delay_ms)
+{
     ESP_LOGW(TAG, "rebooting in %lu ms", static_cast<unsigned long>(delay_ms));
     static esp_timer_handle_t timer = nullptr;
     if (timer == nullptr) {
@@ -66,7 +76,8 @@ void scheduleReboot(uint32_t delay_ms) {
     esp_timer_start_once(timer, static_cast<uint64_t>(delay_ms) * 1000);
 }
 
-void onWifi(tb::WifiEvent e, uint8_t reason, void*) {
+void onWifi(tb::WifiEvent e, uint8_t reason, void*)
+{
     Ev ev{};
     ev.type = EvType::Wifi;
     ev.a = static_cast<uint8_t>(e);
@@ -74,7 +85,8 @@ void onWifi(tb::WifiEvent e, uint8_t reason, void*) {
     postEv(ev);
 }
 
-void onBleCreds(const char* ssid, const char* pass, void*) {
+void onBleCreds(const char* ssid, const char* pass, void*)
+{
     Ev ev{};
     ev.type = EvType::Creds;
     std::snprintf(ev.ssid, sizeof ev.ssid, "%s", ssid);
@@ -82,17 +94,20 @@ void onBleCreds(const char* ssid, const char* pass, void*) {
     postEv(ev);
 }
 
-void onBleForget(void*) {
+void onBleForget(void*)
+{
     linkPostForget();
 }
 
-struct Creds {
+struct Creds
+{
     char ssid[33] = {};
     char pass[65] = {};
     bool valid() const { return ssid[0] != '\0'; }
 };
 
-tb::AckTrackerConfig trackerConfig() {
+tb::AckTrackerConfig trackerConfig()
+{
     tb::AckTrackerConfig c;
     c.base_rto_ms = cfg::kAckTimeoutMs;
     c.max_retries = cfg::kMaxRetries;
@@ -100,7 +115,8 @@ tb::AckTrackerConfig trackerConfig() {
     return c;
 }
 
-class Link {
+class Link
+{
 public:
     void run();
 
@@ -164,7 +180,8 @@ private:
 // State machine
 // ------------------------------------------------------------------------------------------------
 
-bool Link::feed(tb::LinkEvent ev, uint32_t now) {
+bool Link::feed(tb::LinkEvent ev, uint32_t now)
+{
     if (auto t = fsm_.onEvent(ev, now)) {
         enter(*t, now);
         return true;
@@ -172,15 +189,16 @@ bool Link::feed(tb::LinkEvent ev, uint32_t now) {
     return false;
 }
 
-void Link::enter(const tb::LinkTransition& t, uint32_t now) {
+void Link::enter(const tb::LinkTransition& t, uint32_t now)
+{
     publishTransition(t, now);
     queueEvent(tb::EventCode::StateChange, static_cast<uint8_t>(t.from), static_cast<uint8_t>(t.to),
                static_cast<uint32_t>(t.cause));
     tb::WifiSta& wifi = tb::WifiSta::instance();
 
     // Leaving the online states: the socket and in-flight frames belong to a dead path.
-    const bool online = t.to == tb::LinkState::Discovering || t.to == tb::LinkState::Linked ||
-                        t.to == tb::LinkState::Degraded;
+    const bool online =
+        t.to == tb::LinkState::Discovering || t.to == tb::LinkState::Linked || t.to == tb::LinkState::Degraded;
     if (!online) {
         closeSocket();
         tracker_.clear();
@@ -235,13 +253,13 @@ void Link::enter(const tb::LinkTransition& t, uint32_t now) {
             }
             break;
 
-        default:
-            break;
+        default: break;
     }
     refreshShared();
 }
 
-void Link::handle(const Ev& ev, uint32_t now) {
+void Link::handle(const Ev& ev, uint32_t now)
+{
     switch (ev.type) {
         case EvType::Wifi: {
             const auto we = static_cast<tb::WifiEvent>(ev.a);
@@ -279,9 +297,7 @@ void Link::handle(const Ev& ev, uint32_t now) {
             creds_ = Creds{};
             feed(tb::LinkEvent::ForgetCreds, now);
             break;
-        case EvType::SensorFault:
-            queueEvent(tb::EventCode::SensorFault, ev.b, ev.a, 0);
-            break;
+        case EvType::SensorFault: queueEvent(tb::EventCode::SensorFault, ev.b, ev.a, 0); break;
     }
 }
 
@@ -289,14 +305,16 @@ void Link::handle(const Ev& ev, uint32_t now) {
 // Provisioning
 // ------------------------------------------------------------------------------------------------
 
-void Link::bleStatus(ProvState st, uint8_t reason) {
+void Link::bleStatus(ProvState st, uint8_t reason)
+{
     BleProv& ble = BleProv::instance();
     if (!ble.initialised()) return;
     tb::WifiSta& w = tb::WifiSta::instance();
     ble.setStatus(st, static_cast<uint8_t>(fsm_.state()), reason, w.rssi(), w.ipv4());
 }
 
-void Link::startProvisioning() {
+void Link::startProvisioning()
+{
     BleProv& ble = BleProv::instance();
     if (!ble.initialised()) tb::WifiSta::instance().setLowLatency(false);  // coexistence needs modem sleep
     uint8_t mac[6];
@@ -314,15 +332,18 @@ void Link::startProvisioning() {
 // Network
 // ------------------------------------------------------------------------------------------------
 
-void Link::openSocket() {
+void Link::openSocket()
+{
     if (!udp_.isOpen() && !udp_.open(cfg::kDataPort)) ESP_LOGE(TAG, "UDP socket unavailable");
 }
 
-void Link::closeSocket() {
+void Link::closeSocket()
+{
     udp_.close();
 }
 
-void Link::queueEvent(tb::EventCode code, uint8_t a0, uint8_t a1, uint32_t a2) {
+void Link::queueEvent(tb::EventCode code, uint8_t a0, uint8_t a1, uint32_t a2)
+{
     if (ev_count_ == kEventRing) {  // drop the oldest: recent history is more useful
         ev_head_ = (ev_head_ + 1) % kEventRing;
         --ev_count_;
@@ -336,7 +357,8 @@ void Link::queueEvent(tb::EventCode code, uint8_t a0, uint8_t a1, uint32_t a2) {
     ++ev_count_;
 }
 
-void Link::flushEvents(uint32_t now) {
+void Link::flushEvents(uint32_t now)
+{
     while (ev_count_ > 0 && fsm_.linkUsable() && tracker_.canSend()) {
         uint8_t p[tb::Event::kSize];
         const size_t n = tb::encodeEvent(events_[ev_head_], p, sizeof p);
@@ -346,7 +368,8 @@ void Link::flushEvents(uint32_t now) {
     }
 }
 
-bool Link::sendReliable(tb::MsgType type, const uint8_t* payload, size_t len, uint32_t now) {
+bool Link::sendReliable(tb::MsgType type, const uint8_t* payload, size_t len, uint32_t now)
+{
     tb::Header h;
     h.type = type;
     h.flags = tb::frame_flags::kAckReq;
@@ -362,7 +385,8 @@ bool Link::sendReliable(tb::MsgType type, const uint8_t* payload, size_t len, ui
     return true;
 }
 
-void Link::sendAck(const tb::UdpPeer& to, uint32_t seq, tb::AckStatus st, uint32_t now) {
+void Link::sendAck(const tb::UdpPeer& to, uint32_t seq, tb::AckStatus st, uint32_t now)
+{
     tb::Ack a;
     a.acked_seq = seq;
     a.status = static_cast<uint8_t>(st);
@@ -380,7 +404,8 @@ void Link::sendAck(const tb::UdpPeer& to, uint32_t seq, tb::AckStatus st, uint32
     udp_.sendTo(to, frame, n);
 }
 
-void Link::sendDiscover(uint32_t now) {
+void Link::sendDiscover(uint32_t now)
+{
     tb::Hello hello;
     hello.role = 1;
     hello.fw_major = cfg::kFwMajor;
@@ -402,7 +427,8 @@ void Link::sendDiscover(uint32_t now) {
     ESP_LOGI(TAG, "DISCOVER sent (next in %lu ms)", static_cast<unsigned long>(disc_backoff_.peek()));
 }
 
-void Link::sendTelemetry(uint32_t now) {
+void Link::sendTelemetry(uint32_t now)
+{
     if (!tracker_.canSend()) {
         ++tx_skipped_;  // window full: the oldest frames will time out and free slots
         return;
@@ -420,7 +446,8 @@ void Link::sendTelemetry(uint32_t now) {
     if (n > 0) sendReliable(tb::MsgType::Telemetry, p, n, now);
 }
 
-void Link::onDatagram(uint8_t* buf, size_t len, const tb::UdpPeer& from, uint32_t now) {
+void Link::onDatagram(uint8_t* buf, size_t len, const tb::UdpPeer& from, uint32_t now)
+{
     tb::FrameView f;
     const tb::DecodeError err = tb::decodeFrame(buf, len, f);
     if (err != tb::DecodeError::None) {
@@ -457,12 +484,12 @@ void Link::onDatagram(uint8_t* buf, size_t len, const tb::UdpPeer& from, uint32_
             if (from.ip != gateway_.ip) return;
             onCommand(f, from, now);
             break;
-        default:
-            break;  // DISCOVER from other sensor nodes, etc.: not for us
+        default: break;  // DISCOVER from other sensor nodes, etc.: not for us
     }
 }
 
-void Link::onCommand(const tb::FrameView& f, const tb::UdpPeer& from, uint32_t now) {
+void Link::onCommand(const tb::FrameView& f, const tb::UdpPeer& from, uint32_t now)
+{
     tb::Command c;
     if (!tb::decodeCommand(f.payload, f.hdr.payload_len, c)) return;
     // The gateway retransmits commands whose ACK it missed: execute once, ACK every time.
@@ -475,7 +502,8 @@ void Link::onCommand(const tb::FrameView& f, const tb::UdpPeer& from, uint32_t n
     ++cmds_;
 }
 
-tb::AckStatus Link::execute(const tb::Command& c, uint32_t now) {
+tb::AckStatus Link::execute(const tb::Command& c, uint32_t now)
+{
     tb::ByteReader r(c.args.data(), c.arg_len);
     switch (static_cast<tb::CommandId>(c.cmd_id)) {
         case tb::CommandId::SetPeriod: {
@@ -523,7 +551,8 @@ tb::AckStatus Link::execute(const tb::Command& c, uint32_t now) {
     return tb::AckStatus::Rejected;
 }
 
-void Link::pollNetwork(uint32_t now) {
+void Link::pollNetwork(uint32_t now)
+{
     uint8_t buf[tb::kMaxFrame + 1];  // +1: an oversize datagram shows up as BadLength, not truncation
     tb::UdpPeer from;
     uint32_t wait = kSelectMs;
@@ -535,7 +564,8 @@ void Link::pollNetwork(uint32_t now) {
     }
 }
 
-void Link::serviceTimers(uint32_t now) {
+void Link::serviceTimers(uint32_t now)
+{
     tracker_.poll(
         now, [&](const uint8_t* frame, size_t len) { udp_.sendTo(gateway_, frame, len); },
         [&](uint32_t seq) {
@@ -564,7 +594,8 @@ void Link::serviceTimers(uint32_t now) {
     }
 }
 
-void Link::publishStats() {
+void Link::publishStats()
+{
     const tb::AckTracker::Stats& st = tracker_.stats();
     const uint16_t rtt = tracker_.srttMs();
     app().state.update([&](NodeSnapshot& s) {
@@ -579,7 +610,8 @@ void Link::publishStats() {
     });
 }
 
-void Link::refreshShared() {
+void Link::refreshShared()
+{
     tb::WifiSta& w = tb::WifiSta::instance();
     const int8_t rssi = w.rssi();
     const bool ble = BleProv::instance().advertising();
@@ -596,7 +628,8 @@ void Link::refreshShared() {
     publishStats();
 }
 
-void Link::run() {
+void Link::run()
+{
     tb::TaskWdt wdt;
 
     tb::NvsStore nvs(kNvsNs);
@@ -636,19 +669,22 @@ void Link::run() {
 
 Link g_link;
 
-void linkTask(void*) {
+void linkTask(void*)
+{
     g_link.run();
 }
 
 }  // namespace
 
-void linkPostForget() {
+void linkPostForget()
+{
     Ev ev{};
     ev.type = EvType::Forget;
     postEv(ev);
 }
 
-void linkPostSensorFault(uint8_t sensor_id, bool faulted) {
+void linkPostSensorFault(uint8_t sensor_id, bool faulted)
+{
     Ev ev{};
     ev.type = EvType::SensorFault;
     ev.a = sensor_id;
@@ -656,7 +692,8 @@ void linkPostSensorFault(uint8_t sensor_id, bool faulted) {
     postEv(ev);
 }
 
-void startLinkTask() {
+void startLinkTask()
+{
     g_q = xQueueCreate(8, sizeof(Ev));
     xTaskCreate(linkTask, "link", 6144, nullptr, 6, nullptr);
 }

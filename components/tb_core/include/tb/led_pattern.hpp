@@ -6,9 +6,11 @@
 
 #include "tb/protocol.hpp"
 
-namespace tb {
+namespace tb
+{
 
-enum class LedPattern : uint8_t {
+enum class LedPattern : uint8_t
+{
     Off,
     Solid,
     DoubleBlink,  // two 80 ms flashes every 1.2 s
@@ -20,7 +22,14 @@ enum class LedPattern : uint8_t {
 };
 
 /// Mode requested by the host via CMD LED (command id 4).
-enum class LedMode : uint8_t { Auto = 0, Off = 1, On = 2, Blink = 3, Breathe = 4 };
+enum class LedMode : uint8_t
+{
+    Auto = 0,
+    Off = 1,
+    On = 2,
+    Blink = 3,
+    Breathe = 4
+};
 
 LedPattern patternForState(LinkState s);
 LedPattern patternForMode(LedMode mode, LinkState s);

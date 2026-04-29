@@ -11,7 +11,8 @@
 #include <cstddef>
 #include <cstdint>
 
-namespace tb {
+namespace tb
+{
 
 constexpr uint16_t kMagic = 0x4254;  // bytes 54 42
 constexpr uint8_t kVersion = 1;
@@ -23,7 +24,8 @@ constexpr size_t kMaxFrame = kMinFrame + kMaxPayload;
 constexpr size_t kMaxSamples = 8;
 constexpr size_t kMaxCommandArgs = 32;
 
-enum class MsgType : uint8_t {
+enum class MsgType : uint8_t
+{
     Discover = 0x01,
     DiscoverReply = 0x02,
     Telemetry = 0x10,
@@ -32,12 +34,14 @@ enum class MsgType : uint8_t {
     Command = 0x20,
 };
 
-namespace frame_flags {
+namespace frame_flags
+{
 constexpr uint8_t kAckReq = 0x01;
 constexpr uint8_t kRetransmit = 0x02;
 }  // namespace frame_flags
 
-enum class DecodeError : uint8_t {
+enum class DecodeError : uint8_t
+{
     None = 0,
     TooShort,
     BadMagic,
@@ -49,7 +53,8 @@ enum class DecodeError : uint8_t {
     Count_,  // number of codes, for counter arrays
 };
 
-enum class LinkState : uint8_t {
+enum class LinkState : uint8_t
+{
     Boot = 0,
     Provisioning = 1,
     WifiConnecting = 2,
@@ -59,24 +64,38 @@ enum class LinkState : uint8_t {
     Error = 6,
 };
 
-enum class SensorId : uint8_t {
+enum class SensorId : uint8_t
+{
     TempChip = 1,
     AdcMv = 2,
     LightLux = 3,
     IrProx = 4,
 };
 
-namespace sample_flags {
+namespace sample_flags
+{
 constexpr uint8_t kValid = 0x01;
 constexpr uint8_t kSimulated = 0x02;
 constexpr uint8_t kOverridden = 0x04;
 }  // namespace sample_flags
 
-enum class AckStatus : uint8_t { Ok = 0, Duplicate = 1, Rejected = 2 };
+enum class AckStatus : uint8_t
+{
+    Ok = 0,
+    Duplicate = 1,
+    Rejected = 2
+};
 
-enum class EventCode : uint8_t { Boot = 1, StateChange = 2, SensorFault = 3, WifiLost = 4 };
+enum class EventCode : uint8_t
+{
+    Boot = 1,
+    StateChange = 2,
+    SensorFault = 3,
+    WifiLost = 4
+};
 
-enum class CommandId : uint8_t {
+enum class CommandId : uint8_t
+{
     SetPeriod = 1,
     Inject = 2,
     ClearInject = 3,
@@ -86,7 +105,8 @@ enum class CommandId : uint8_t {
     ForgetWifi = 7,
 };
 
-struct Header {
+struct Header
+{
     MsgType type = MsgType::Telemetry;
     uint8_t flags = 0;
     uint8_t node_id = 0;
@@ -96,7 +116,8 @@ struct Header {
 };
 
 /// A validated frame. `payload` points into the caller's receive buffer.
-struct FrameView {
+struct FrameView
+{
     Header hdr;
     const uint8_t* payload = nullptr;
 };
@@ -105,7 +126,8 @@ struct FrameView {
 // Payloads
 // ---------------------------------------------------------------------------------------------
 
-struct Hello {
+struct Hello
+{
     static constexpr size_t kSize = 12;
     uint8_t role = 0;  // 1 sensor node, 2 gateway
     uint8_t fw_major = 0;
@@ -115,14 +137,16 @@ struct Hello {
     uint16_t data_port = 0;
 };
 
-struct Sample {
+struct Sample
+{
     static constexpr size_t kSize = 6;
     uint8_t sensor_id = 0;
     uint8_t sflags = 0;
     int32_t value_milli = 0;
 };
 
-struct Telemetry {
+struct Telemetry
+{
     static constexpr size_t kFixedSize = 10;
     uint8_t node_state = 0;
     int8_t rssi_dbm = 0;
@@ -133,14 +157,16 @@ struct Telemetry {
     std::array<Sample, kMaxSamples> samples{};
 };
 
-struct Ack {
+struct Ack
+{
     static constexpr size_t kSize = 8;
     uint32_t acked_seq = 0;
     uint8_t status = 0;
     uint16_t rx_window = 0;
 };
 
-struct Event {
+struct Event
+{
     static constexpr size_t kSize = 8;
     uint8_t code = 0;
     uint8_t arg0 = 0;
@@ -148,7 +174,8 @@ struct Event {
     uint32_t arg2 = 0;
 };
 
-struct Command {
+struct Command
+{
     static constexpr size_t kFixedSize = 4;
     uint8_t cmd_id = 0;
     uint8_t arg_len = 0;
@@ -186,8 +213,7 @@ Command makeSimple(CommandId id);
 
 /// Serialize header + payload + CRC into `out`. `hdr.payload_len` is ignored and taken from
 /// `payload_len`. Returns total frame size, or 0 if payload too large or `cap` too small.
-size_t encodeFrame(const Header& hdr, const uint8_t* payload, size_t payload_len, uint8_t* out,
-                   size_t cap);
+size_t encodeFrame(const Header& hdr, const uint8_t* payload, size_t payload_len, uint8_t* out, size_t cap);
 
 /// Validate and parse a received datagram (length before CRC, CRC before type). Never reads outside
 /// [buf, buf+len). On success `out.payload` points into `buf`.
@@ -202,7 +228,8 @@ bool payloadSizeValid(MsgType type, const uint8_t* payload, size_t len);
 bool isKnownMsgType(uint8_t raw);
 
 /// RFC 1982-style comparison: true if `a` is newer than `b`, robust to 32-bit wrap.
-constexpr bool seqNewer(uint32_t a, uint32_t b) {
+constexpr bool seqNewer(uint32_t a, uint32_t b)
+{
     return static_cast<int32_t>(a - b) > 0;
 }
 

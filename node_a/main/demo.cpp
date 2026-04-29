@@ -7,11 +7,13 @@
 #include "tb/task_wdt.hpp"
 
 #if CONFIG_TB_DEMO_MODE
-namespace {
+namespace
+{
 
 constexpr const char* TAG = "demo";
 
-struct Step {
+struct Step
+{
     tb::LinkEvent ev;
     uint16_t delay_ms;
 };
@@ -30,7 +32,8 @@ constexpr Step kScript[] = {
     {tb::LinkEvent::WifiConnected, 2000},     {tb::LinkEvent::PeerFound, 5000},
 };
 
-void demoTask(void*) {
+void demoTask(void*)
+{
     tb::TaskWdt wdt;
     tb::LinkFsm fsm;
     uint32_t seq = 0;
@@ -65,7 +68,8 @@ void demoTask(void*) {
 
 }  // namespace
 
-void startDemoTask() {
+void startDemoTask()
+{
     xTaskCreate(demoTask, "demo", 3072, nullptr, 4, nullptr);
 }
 #else

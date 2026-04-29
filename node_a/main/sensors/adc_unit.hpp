@@ -6,7 +6,8 @@
 #include "esp_adc/adc_oneshot.h"
 #include "esp_err.h"
 
-class AdcUnit {
+class AdcUnit
+{
 public:
     static AdcUnit& instance();
 

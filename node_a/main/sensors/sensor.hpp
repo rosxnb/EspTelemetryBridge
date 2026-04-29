@@ -9,12 +9,14 @@
 #include "tb/protocol.hpp"
 #include "tb/virtual_sensors.hpp"
 
-struct Reading {
+struct Reading
+{
     bool valid = false;
     int32_t value_milli = 0;
 };
 
-class Sensor {
+class Sensor
+{
 public:
     virtual ~Sensor() = default;
     virtual tb::SensorId id() const = 0;

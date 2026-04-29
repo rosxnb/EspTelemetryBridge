@@ -3,17 +3,20 @@
 #include "esp_adc/adc_cali_scheme.h"
 #include "esp_log.h"
 
-namespace {
+namespace
+{
 constexpr const char* TAG = "adc";
 constexpr adc_atten_t kAtten = ADC_ATTEN_DB_12;
 }  // namespace
 
-AdcUnit& AdcUnit::instance() {
+AdcUnit& AdcUnit::instance()
+{
     static AdcUnit unit;
     return unit;
 }
 
-esp_err_t AdcUnit::ensureUnit() {
+esp_err_t AdcUnit::ensureUnit()
+{
     if (unit_ != nullptr) return ESP_OK;
     adc_oneshot_unit_init_cfg_t cfg = {};
     cfg.unit_id = ADC_UNIT_1;
@@ -21,7 +24,8 @@ esp_err_t AdcUnit::ensureUnit() {
     return adc_oneshot_new_unit(&cfg, &unit_);
 }
 
-esp_err_t AdcUnit::addPin(int gpio, adc_channel_t& channel) {
+esp_err_t AdcUnit::addPin(int gpio, adc_channel_t& channel)
+{
     esp_err_t err = ensureUnit();
     if (err != ESP_OK) return err;
 
@@ -63,11 +67,13 @@ esp_err_t AdcUnit::addPin(int gpio, adc_channel_t& channel) {
     return ESP_OK;
 }
 
-bool AdcUnit::calibrated(adc_channel_t channel) const {
+bool AdcUnit::calibrated(adc_channel_t channel) const
+{
     return static_cast<size_t>(channel) < sizeof(cali_) / sizeof(cali_[0]) && cali_[channel] != nullptr;
 }
 
-esp_err_t AdcUnit::readMv(adc_channel_t channel, int oversample, int& mv) {
+esp_err_t AdcUnit::readMv(adc_channel_t channel, int oversample, int& mv)
+{
     if (unit_ == nullptr) return ESP_ERR_INVALID_STATE;
     if (oversample < 1) oversample = 1;
     int32_t acc = 0;

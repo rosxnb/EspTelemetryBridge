@@ -2,18 +2,21 @@
 
 #include "esp_log.h"
 
-namespace {
+namespace
+{
 constexpr const char* TAG = "hub";
 }
 
-bool SensorHub::add(Sensor* s) {
+bool SensorHub::add(Sensor* s)
+{
     LockGuard g(mu_);
     if (s == nullptr || count_ >= kMax) return false;
     entries_[count_++].sensor = s;
     return true;
 }
 
-void SensorHub::initAll(uint32_t now_ms) {
+void SensorHub::initAll(uint32_t now_ms)
+{
     for (size_t i = 0; i < count_; ++i) {
         Entry& e = entries_[i];
         const esp_err_t err = e.sensor->init();
@@ -30,7 +33,8 @@ void SensorHub::initAll(uint32_t now_ms) {
     }
 }
 
-void SensorHub::sampleAll(uint32_t now_ms) {
+void SensorHub::sampleAll(uint32_t now_ms)
+{
     // Profile changes are requested from other tasks but applied here, in the only task that
     // calls Sensor::read(), so the models are never mutated concurrently with a read.
     tb::SensorProfile wanted;
@@ -94,7 +98,8 @@ void SensorHub::sampleAll(uint32_t now_ms) {
     }
 }
 
-size_t SensorHub::snapshot(tb::Sample* out, size_t cap) const {
+size_t SensorHub::snapshot(tb::Sample* out, size_t cap) const
+{
     LockGuard g(mu_);
     size_t n = 0;
     for (size_t i = 0; i < count_ && n < cap; ++i) {
@@ -114,7 +119,8 @@ size_t SensorHub::snapshot(tb::Sample* out, size_t cap) const {
     return n;
 }
 
-size_t SensorHub::status(SensorStatus* out, size_t cap) const {
+size_t SensorHub::status(SensorStatus* out, size_t cap) const
+{
     LockGuard g(mu_);
     size_t n = 0;
     for (size_t i = 0; i < count_ && n < cap; ++i) {
@@ -133,7 +139,8 @@ size_t SensorHub::status(SensorStatus* out, size_t cap) const {
     return n;
 }
 
-bool SensorHub::inject(uint8_t sensor_id, int32_t value_milli, uint16_t hold_s, uint32_t now_ms) {
+bool SensorHub::inject(uint8_t sensor_id, int32_t value_milli, uint16_t hold_s, uint32_t now_ms)
+{
     LockGuard g(mu_);
     for (size_t i = 0; i < count_; ++i) {
         Entry& e = entries_[i];
@@ -149,7 +156,8 @@ bool SensorHub::inject(uint8_t sensor_id, int32_t value_milli, uint16_t hold_s, 
     return false;
 }
 
-void SensorHub::clearInject(uint8_t sensor_id) {
+void SensorHub::clearInject(uint8_t sensor_id)
+{
     LockGuard g(mu_);
     for (size_t i = 0; i < count_; ++i) {
         Entry& e = entries_[i];
@@ -157,7 +165,8 @@ void SensorHub::clearInject(uint8_t sensor_id) {
     }
 }
 
-void SensorHub::setProfile(tb::SensorProfile p) {
+void SensorHub::setProfile(tb::SensorProfile p)
+{
     LockGuard g(mu_);
     profile_ = p;  // applied by the sensor task on its next cycle
 }

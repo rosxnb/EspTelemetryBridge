@@ -7,9 +7,11 @@
 
 #include "esp_err.h"
 
-namespace tb {
+namespace tb
+{
 
-class NvsStore {
+class NvsStore
+{
 public:
     /// nvs_flash_init() with the standard "erase on version/page mismatch" recovery.
     static esp_err_t initFlash();

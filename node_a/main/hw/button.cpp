@@ -4,11 +4,13 @@
 #include "esp_log.h"
 #include "freertos/task.h"
 
-namespace {
+namespace
+{
 constexpr const char* TAG = "button";
 }
 
-esp_err_t Button::init(int gpio) {
+esp_err_t Button::init(int gpio)
+{
     q_ = xQueueCreate(4, sizeof(tb::ButtonEvent));
     if (q_ == nullptr) return ESP_ERR_NO_MEM;
     if (gpio < 0) {
@@ -36,7 +38,8 @@ esp_err_t Button::init(int gpio) {
     return err;
 }
 
-void Button::onTick(void* arg) {
+void Button::onTick(void* arg)
+{
     auto* self = static_cast<Button*>(arg);
     const bool pressed = gpio_get_level(static_cast<gpio_num_t>(self->gpio_)) == 0;
     const uint32_t now = static_cast<uint32_t>(esp_timer_get_time() / 1000);
@@ -44,7 +47,8 @@ void Button::onTick(void* arg) {
     if (ev != tb::ButtonEvent::None) xQueueSend(self->q_, &ev, 0);  // drop if UI is behind
 }
 
-tb::ButtonEvent Button::wait(TickType_t ticks) {
+tb::ButtonEvent Button::wait(TickType_t ticks)
+{
     tb::ButtonEvent ev = tb::ButtonEvent::None;
     if (q_ == nullptr || xQueueReceive(q_, &ev, ticks) != pdTRUE) {
         if (q_ == nullptr) vTaskDelay(ticks);

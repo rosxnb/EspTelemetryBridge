@@ -8,7 +8,8 @@
 #include "esp_lcd_panel_ops.h"
 #include "tb/mono_framebuffer.hpp"
 
-class Oled {
+class Oled
+{
 public:
     esp_err_t init(i2c_master_bus_handle_t bus, uint8_t addr, uint32_t scl_hz, bool rotate180);
     bool ready() const { return panel_ != nullptr; }

@@ -9,7 +9,8 @@
 
 using namespace tb;
 
-TEST_CASE("json writer: nested objects, arrays, escaping, milli") {
+TEST_CASE("json writer: nested objects, arrays, escaping, milli")
+{
     char buf[256];
     JsonWriter j(buf, sizeof buf);
     j.beginObject().str("type", "log").str("msg", "a \"q\"\n\x01").milli("v", -1500).milli("w", 31250);
@@ -21,7 +22,8 @@ TEST_CASE("json writer: nested objects, arrays, escaping, milli") {
           R"({"type":"log","msg":"a \"q\"\n\u0001","v":-1.500,"w":31.250,"xs":[1,-2],"o":{"b":true,"n":null}})");
 }
 
-TEST_CASE("json writer: overflow reported, never overruns") {
+TEST_CASE("json writer: overflow reported, never overruns")
+{
     char buf[16];
     std::memset(buf, 'X', sizeof buf);
     JsonWriter j(buf, 12);
@@ -34,15 +36,18 @@ TEST_CASE("json writer: overflow reported, never overruns") {
     CHECK(!u.ok());  // unbalanced
 }
 
-namespace {
-HostCommand parse(const char* s) {
+namespace
+{
+HostCommand parse(const char* s)
+{
     HostCommand c;
     parseHostCommand(s, c);
     return c;
 }
 }  // namespace
 
-TEST_CASE("host commands: basic verbs and #id") {
+TEST_CASE("host commands: basic verbs and #id")
+{
     CHECK(parse("PING").type == HostCmd::Ping);
     auto c = parse("#42 stats reset");
     CHECK(c.type == HostCmd::StatsReset);
@@ -55,7 +60,8 @@ TEST_CASE("host commands: basic verbs and #id") {
     CHECK(parse("FROB").type == HostCmd::Invalid);
 }
 
-TEST_CASE("host commands: WIFI with quoted SSID") {
+TEST_CASE("host commands: WIFI with quoted SSID")
+{
     auto c = parse(R"(WIFI "My Home Net" "pa ss\"word")");
     CHECK(c.type == HostCmd::Wifi);
     CHECK(std::string(c.ssid) == "My Home Net");
@@ -65,7 +71,8 @@ TEST_CASE("host commands: WIFI with quoted SSID") {
     CHECK(parse("WIFI 123456789012345678901234567890123").type == HostCmd::Invalid);  // 33 chars
 }
 
-TEST_CASE("host commands: FAULT variants and validation") {
+TEST_CASE("host commands: FAULT variants and validation")
+{
     auto c = parse("FAULT DROP_ACK 30");
     CHECK(c.type == HostCmd::Fault && c.fault == FaultMode::DropAck && c.pct == 30);
     c = parse("fault blackout 8000");
@@ -78,7 +85,8 @@ TEST_CASE("host commands: FAULT variants and validation") {
     CHECK(parse("FAULT LASER 5").type == HostCmd::Invalid);
 }
 
-TEST_CASE("host commands: INJECT builds the wire command") {
+TEST_CASE("host commands: INJECT builds the wire command")
+{
     auto c = parse("INJECT light 1234.5 30");
     CHECK(c.type == HostCmd::NodeCmd);
     CHECK_EQ(c.node_cmd.cmd_id, static_cast<uint8_t>(CommandId::Inject));
@@ -93,7 +101,8 @@ TEST_CASE("host commands: INJECT builds the wire command") {
     CHECK(parse("INJECT light 12abc").type == HostCmd::Invalid);
 }
 
-TEST_CASE("host commands: CMD sub-commands") {
+TEST_CASE("host commands: CMD sub-commands")
+{
     auto c = parse("CMD PERIOD 500");
     CHECK(c.type == HostCmd::NodeCmd && c.node_cmd.cmd_id == static_cast<uint8_t>(CommandId::SetPeriod));
     CHECK(parse("CMD PERIOD 50").type == HostCmd::Invalid);
@@ -109,13 +118,15 @@ TEST_CASE("host commands: CMD sub-commands") {
     CHECK(parse("CMD DANCE").type == HostCmd::Invalid);
 }
 
-TEST_CASE("host commands: oversize and token overflow rejected") {
+TEST_CASE("host commands: oversize and token overflow rejected")
+{
     std::string longline(500, 'A');
     CHECK(parse(longline.c_str()).type == HostCmd::Invalid);
     CHECK(parse("a b c d e f g h").type == HostCmd::Invalid);
 }
 
-TEST_CASE("host commands: fuzz never crashes, errors always terminated") {
+TEST_CASE("host commands: fuzz never crashes, errors always terminated")
+{
     std::mt19937 rng(99);
     const char alphabet[] = "#\" \tABCDEFINJECTWIFIFAULTCMD0123456789.-\\xyz";
     char line[260];

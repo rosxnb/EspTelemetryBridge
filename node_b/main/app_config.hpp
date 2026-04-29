@@ -4,7 +4,8 @@
 
 #include "sdkconfig.h"
 
-namespace cfg {
+namespace cfg
+{
 constexpr uint8_t kNodeId = CONFIG_TB_GW_NODE_ID;
 constexpr uint8_t kFwMajor = 1;
 constexpr uint8_t kFwMinor = 0;

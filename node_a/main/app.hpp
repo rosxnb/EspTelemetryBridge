@@ -8,7 +8,8 @@
 #include "sensors/sensor_hub.hpp"
 #include "tb/link_fsm.hpp"
 
-struct App {
+struct App
+{
     NodeState state;
     SensorHub sensors;
     StatusLed led;
