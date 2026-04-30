@@ -29,7 +29,7 @@ int32_t sinePermille(uint32_t phase_permille)
 ModelReading VirtualLight::sample(uint32_t now_ms)
 {
     if (profile_ == SensorProfile::Stuck && last_.valid) return last_;
-    if (profile_ == SensorProfile::Failing && rng_.chance(40)) return ModelReading{false, 0};
+    if (profile_ == SensorProfile::Failing && rng_.chance(80)) return ModelReading{false, 0};
 
     const uint32_t phase = static_cast<uint32_t>((static_cast<uint64_t>(now_ms % day_ms_) * 1000) / day_ms_);
     const int32_t s = sinePermille(phase);      // -1000..1000
@@ -44,7 +44,7 @@ ModelReading VirtualLight::sample(uint32_t now_ms)
 
 ModelReading VirtualIr::sample(uint32_t now_ms)
 {
-    if (profile_ == SensorProfile::Failing && rng_.chance(40)) return ModelReading{false, 0};
+    if (profile_ == SensorProfile::Failing && rng_.chance(80)) return ModelReading{false, 0};
     if (profile_ == SensorProfile::Stuck) return ModelReading{true, 1000};
     if (profile_ == SensorProfile::Noisy) {
         return ModelReading{true, rng_.chance(50) ? 1000 : 0};  // chattering output

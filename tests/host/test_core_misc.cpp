@@ -147,7 +147,7 @@ TEST_CASE("virtual light follows the day cycle and profiles")
     l.setProfile(SensorProfile::Failing);
     int invalid = 0;
     for (uint32_t i = 0; i < 1000; ++i) invalid += !l.sample(i).valid;
-    CHECK(invalid > 300 && invalid < 500);
+    CHECK(invalid > 750 && invalid < 850);
 }
 
 TEST_CASE("virtual ir produces bounded presence episodes")
