@@ -182,8 +182,7 @@ bool parseHostCommand(const char* line, HostCommand& out)
 
     Tokens tk;
     tokenize(line, tk);
-    if (tk.bad_quote) return fail(out, "unterminated quote");
-    if (tk.overflow) return fail(out, "too many arguments");
+    // Take the #id first so that every later error is still delivered to the right requester.
     int first = 0;
     if (tk.n > 0 && tk.t[0][0] == '#') {
         uint32_t id = 0;
@@ -191,6 +190,8 @@ bool parseHostCommand(const char* line, HostCommand& out)
         out.id = static_cast<int32_t>(id);
         first = 1;
     }
+    if (tk.bad_quote) return fail(out, "unterminated quote");
+    if (tk.overflow) return fail(out, "too many arguments");
     // Shift so tokens start at the verb.
     Tokens v;
     for (int i = first; i < tk.n; ++i) v.t[v.n++] = tk.t[i];

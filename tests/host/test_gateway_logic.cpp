@@ -68,6 +68,13 @@ TEST_CASE("host commands: WIFI with quoted SSID")
     CHECK(std::string(c.pass) == "pa ss\"word");
     CHECK(parse("WIFI open_net").type == HostCmd::Wifi);
     CHECK(parse(R"(WIFI "unterminated)").type == HostCmd::Invalid);
+    {
+        HostCommand c;
+        CHECK(!parseHostCommand(R"(#42 WIFI "unterminated)", c));
+        CHECK(c.id == 42);  // error must still reach the requester
+        CHECK(!parseHostCommand("#43 A B C D E F G H", c));
+        CHECK(c.id == 43);
+    }
     CHECK(parse("WIFI 123456789012345678901234567890123").type == HostCmd::Invalid);  // 33 chars
 }
 
