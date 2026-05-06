@@ -13,6 +13,7 @@
 #include "serial_link.hpp"
 #include "tb/ack_tracker.hpp"
 #include "tb/boot_info.hpp"
+#include "tb/crash_report.hpp"
 #include "tb/fault_injector.hpp"
 #include "tb/json_writer.hpp"
 #include "tb/nvs_store.hpp"
@@ -221,6 +222,7 @@ void Gateway::writeStats(tb::JsonWriter& j, uint32_t now)
     j.unum("rx_overflows", SerialLink::instance().rxOverflows()).unum("host_cmds", st_.host_cmds);
     j.unum("host_errors", st_.host_errors).endObject();
     j.unum("heap", esp_get_free_heap_size()).unum("heap_min", esp_get_minimum_free_heap_size());
+    j.unum("stack_free", uxTaskGetStackHighWaterMark(nullptr));  // bytes, gateway task (runs here)
 }
 
 void Gateway::emitStats(uint32_t now)
@@ -275,7 +277,14 @@ void Gateway::emitBoot()
     tb::JsonWriter j(buf, sizeof buf);
     j.beginObject().str("type", "boot").str("fw", "1.0").str("role", "gateway");
     j.str("reset_reason", tb::resetReasonName(b.reason)).boolean("abnormal", tb::isAbnormalReset(b.reason));
-    j.unum("boot_count", b.boot_count).endObject();
+    j.unum("boot_count", b.boot_count);
+    const tb::CrashSummary& crash = tb::checkCrash();
+    if (crash.present) {
+        char pc[11];
+        std::snprintf(pc, sizeof pc, "0x%08lx", static_cast<unsigned long>(crash.pc));
+        j.beginObject("coredump").str("task", crash.task).str("pc", pc).str("reason", crash.reason).endObject();
+    }
+    j.endObject();
     emit(j);
 }
 

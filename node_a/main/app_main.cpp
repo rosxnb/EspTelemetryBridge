@@ -9,6 +9,7 @@
 #include "net/link_task.hpp"
 #include "sensors/drivers.hpp"
 #include "tb/boot_info.hpp"
+#include "tb/crash_report.hpp"
 #include "tb/nvs_store.hpp"
 #include "tb/task_wdt.hpp"
 
@@ -100,6 +101,7 @@ extern "C" void app_main(void)
     ESP_LOGI(TAG, "EspTelemetryBridge Node A fw %u.%u, node id 0x%02X", cfg::kFwMajor, cfg::kFwMinor, cfg::kNodeId);
     ESP_ERROR_CHECK(tb::NvsStore::initFlash());
     tb::recordBoot();
+    tb::checkCrash();  // logs the previous crash, if a core dump is stored
 
     if (g_app.led.init(cfg::kLedGpio, cfg::kLedActiveLow) != ESP_OK) ESP_LOGE(TAG, "LED init failed");
     refreshLed();

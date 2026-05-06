@@ -506,7 +506,7 @@ class SimGateway:
                                                   reboots=0, in_order=self.window.in_order),
                     serial=dict(dropped=0, rx_overflows=0, host_cmds=self.st["host_cmds"],
                                 host_errors=self.st["host_errors"]),
-                    heap=180000, heap_min=170000)
+                    heap=180000, heap_min=170000, stack_free=3100)
 
     def handle_line(self, line: str) -> None:
         rid, name = -1, "?"

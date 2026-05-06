@@ -13,3 +13,6 @@ CONFIG_ESP_TASK_WDT_TIMEOUT_S=5
 CONFIG_LOG_VERSION_1=y
 CONFIG_LOG_COLORS=n
 CONFIG_BT_ENABLED=n
+# Post-mortem: core dump (ELF) to the "coredump" partition; read with `idf.py coredump-info`
+CONFIG_ESP_COREDUMP_ENABLE_TO_FLASH=y
+CONFIG_ESP_COREDUMP_DATA_FORMAT_ELF=y
