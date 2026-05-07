@@ -1,0 +1,59 @@
+name: ci
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  host-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install toolchain
+        run: sudo apt-get update && sudo apt-get install -y ninja-build
+      - name: C++ unit tests (ASan + UBSan)
+        run: |
+          cmake -S tests/host -B build-host -G Ninja -DTB_ASAN=ON -DTB_UBSAN=ON
+          cmake --build build-host
+          ctest --test-dir build-host --output-on-failure
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Python tests + full HIL suite on the simulator
+        working-directory: host
+        env:
+          TB_SLOW: "1"
+        run: |
+          pip install -e ".[dev]"
+          pytest -q
+      - name: Golden vectors match between C++ and Python
+        run: |
+          ./build-host/tb_vectors > /tmp/vectors.txt
+          diff -u components/tb_protocol/test/vectors.txt /tmp/vectors.txt
+
+  firmware:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        include:
+          - project: node_a
+            target: esp32c6
+          - project: node_b
+            target: esp32
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build ${{ matrix.project }}
+        uses: espressif/esp-idf-ci-action@v1
+        with:
+          esp_idf_version: v6.1
+          target: ${{ matrix.target }}
+          path: ${{ matrix.project }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.project }}-firmware
+          path: |
+            ${{ matrix.project }}/build/*.bin
+            ${{ matrix.project }}/build/*.elf
+            ${{ matrix.project }}/build/bootloader/bootloader.bin
+            ${{ matrix.project }}/build/partition_table/partition-table.bin
+            ${{ matrix.project }}/build/flasher_args.json
