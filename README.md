@@ -87,6 +87,7 @@ Find the ports with `ls /dev/cu.*`.
 idf.py -C node_b -p /dev/cu.usbserial-0001 flash
 # Node A (sensor node): flash and watch its log
 idf.py -C node_a -p /dev/cu.usbmodem1101 flash monitor      # Ctrl-] to exit the monitor
+# or: tools/flash.sh b [PORT]   /   tools/flash.sh a [PORT] --monitor
 ```
 
 1. **Give Node B its Wi-Fi network.** Credentials are saved in NVS:
