@@ -46,13 +46,44 @@ tools/           build_all.sh
 Everything that decides behaviour lives in `tb_core`/`tb_protocol`, which have no ESP-IDF includes
 and are tested on the host. The firmware tasks are thin event loops around them.
 
+## Hardware
+
+| Part | Role | Required |
+|---|---|---|
+| ESP32-C6-DevKitC-1 | Node A | yes |
+| ESP32-DevKitC (classic ESP32, CP210x/CH340 USB-UART) | Node B | yes |
+| 2.4 GHz WPA2/WPA3-PSK network, both nodes on the same subnet | both | yes |
+| SSD1306 128×64 I²C OLED (0x3C) | Node A display | optional |
+| LED + 330 Ω | Node A status | optional |
+| Potentiometer, or LDR + 10 kΩ divider | ADC / light | optional |
+| BH1750 lux sensor (I²C 0x23) | light | optional |
+| IR obstacle module (digital out) | IR presence | optional |
+
+With nothing attached, Node A runs on its on-die temperature sensor and virtual light/IR sources.
+Missing peripherals are detected at boot and skipped. Virtual samples carry a `SIMULATED` flag all
+the way to the host CSV.
+
+Default Node A pins (all configurable under `idf.py -C node_a menuconfig` → *TB Node A*):
+
+| Signal | GPIO |
+|---|---|
+| I²C SDA / SCL (OLED, BH1750) | 6 / 7 |
+| Status LED (LEDC PWM) | 19 |
+| ADC input (ADC1_CH3) | 3 |
+| LDR divider (LDR mode) | 2 |
+| IR module DO | 20 |
+| Button | 9 (on-board BOOT, input only after boot) |
+
+A pin that collides with a strapping, USB, flash or console pin is rejected at compile time by
+`static_assert`; the only exception is the on-board BOOT button, which is read only after boot. Power the OLED and IR module from 3V3. Node B needs no wiring: it uses only the
+DevKit's USB-UART bridge at 115200 baud.
+
 ## Requirements (macOS)
 
 * ESP-IDF **v6.1** ([install guide](https://docs.espressif.com/projects/esp-idf/en/latest/esp32/get-started/)).
   Activate it in each shell with `. $IDF_PATH/export.sh`.
 * CMake ≥ 3.22 and Ninja (both installed with ESP-IDF; `brew install cmake ninja` for the host tests).
 * Python ≥ 3.10 for `tbhost`.
-* Hardware: an ESP32-C6 DevKit and a classic ESP32 DevKit. Sensors and the OLED are optional.
 
 ## Quick start without hardware
 
@@ -80,7 +111,8 @@ idf.py -C node_b build          # target esp32
 
 ## Flash and run
 
-Find the ports with `ls /dev/cu.*`.
+Find the ports with `ls /dev/cu.*` and always use the `cu.` device, not `tty.`.
+The C6's console is on its **UART** USB port.
 
 ```sh
 # Node B (gateway): the port tbhost talks to
@@ -133,21 +165,68 @@ are plugged in.
 * **OLED STATUS page:** state, IP, gateway address, RSSI, ACK RTT, TX/ACK/retransmit/lost
   counters, a link-quality bar and the time spent in the current state.
 
-## Expected behaviour per milestone
+## Wire protocol
 
-| Milestone | How to check | You should see |
+Each UDP datagram carries one frame. All integers are little-endian and every field is
+serialized explicitly; no struct is ever `memcpy`d onto the wire.
+
+```
+offset  size  field
+0       2     magic        0x4254 ("TB")
+2       1     version      1
+3       1     msg_type     DISCOVER, DISCOVER_REPLY, TELEMETRY, ACK, EVENT, COMMAND
+4       1     flags        bit0 ACK_REQ, bit1 RETRANSMIT
+5       1     node_id
+6       2     payload_len  0..200
+8       4     seq          retransmits reuse it
+12      4     uptime_ms
+16      N     payload
+16+N    2     crc16        CRC-16/CCITT-FALSE over bytes [0, 16+N)
+```
+
+Receivers check length, magic, version, declared length, CRC, type and payload size, in that
+order, and count every rejection by reason. Telemetry carries up to 8 fixed-point samples
+(`value × 1000`) plus link state, RSSI, free heap, smoothed RTT and lost-frame count. The same
+codec exists in C++ (`components/tb_protocol`) and Python (`host/tbhost/protocol.py`), and both are
+checked against shared golden vectors.
+
+Node A finds Node B by broadcasting DISCOVER to UDP port 47800 with 1 s → 8 s backoff. If your
+network blocks broadcasts, set `TB_GATEWAY_STATIC_IP` on Node A.
+
+## Gateway commands
+
+Node B emits one JSON object per line (`boot`, `telemetry`, `event`, `link`, `stats`, `resp`,
+`log`) and accepts one text command per line. An optional `#<id>` prefix is echoed in the reply.
+
+```
+PING | STATUS | STATS [RESET] | HELP
+WIFI <ssid> [password]
+FAULT NONE | DROP_ACK <pct> | DROP_PKT <pct> | CORRUPT <pct> | BLACKOUT <ms>
+SEED <n>
+INJECT <sensor> <value> [hold_s]
+CMD PERIOD <ms> | CLEAR [sensor] | LED <mode> | PROFILE <p> | REBOOT | FORGET_WIFI
+REBOOT
+```
+
+`CMD …` is relayed to Node A as a COMMAND frame and answered when Node A ACKs or rejects it. See
+[host/README.md](host/README.md) for the `tbhost` command reference.
+
+## Testing
+
+| Layer | What runs | Where |
 |---|---|---|
-| M0 protocol | `ctest --test-dir build-host`, `pytest` | 5/5 C++ suites pass, including 200k random-datagram fuzzing. The golden vectors produced by C++ and Python are byte-identical. |
-| M1 Node A UI | flash Node A with `TB_DEMO_MODE=y` | The OLED shows live sensors and the LED walks through every state pattern. The button cycles pages. Unplugged peripherals are logged as warnings without halting. |
-| M2 provisioning | `tbhost provision` | The status characteristic notifies *connecting* and then *connected*. The OLED shows the IP. After a reboot, Node A reconnects from NVS without BLE. |
-| M3 link | Node A + Node B | Node A goes DISCOVERING → LINKED within ~2 s of getting an IP. `tbhost monitor` shows telemetry at 1 Hz with a few ms of RTT. |
-| M4 gateway | `tbhost send "FAULT CORRUPT 30" STATS` | `fault.corrupted` equals the sum of `err.*`. Node B never resets, and `rx_error` lines name the reason. |
-| M5 HIL | `tbhost test` (or `--sim`) | 10/10 PASS, with reports in `reports/report-*.md` and `.json`. |
-| M6 hardening | panic Node A (e.g. a debugger write to a bad address) | After the reset, the BOOT event says `abnormal:true`. `idf.py coredump-info` prints the backtrace. |
+| Protocol and core logic | 5 C++ suites: codec, link FSM, reliability (ACK tracker, seq window, fault injector), core helpers (LED patterns, framebuffer, virtual sensors), gateway logic (command parser, JSON writer). Includes 200k random-datagram fuzzing and 100k random command lines. | Mac or Linux, ASan + UBSan |
+| Cross-language | C++ and Python encoders produce byte-identical golden vectors | Mac or Linux |
+| Host tooling | pytest for the codec, serial link, simulator and scenarios | Mac or Linux |
+| End-to-end | 10 HIL scenarios against the real boards or the built-in simulator | `tbhost test [--sim]` |
+| Firmware | `node_a` and `node_b` built with ESP-IDF v6.1 | CI |
 
-## Documentation
+The HIL scenarios are `link_up`, `seq_integrity`, `bad_input`, `inject`, `period_change`,
+`sensor_fault`, `drop_ack_30`, `corrupt_30`, `blackout_recovery` and `node_reboot`. Each one writes
+a JSON and Markdown report to `reports/`.
 
-* [host/README.md](host/README.md): tbhost command reference.
+To inspect a crash, read the core dump that Node A or Node B stored in flash:
+`idf.py -C node_a -p PORT coredump-info`. The next boot also reports it to the host.
 
 ## Design highlights
 

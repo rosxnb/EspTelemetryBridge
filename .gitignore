@@ -21,3 +21,6 @@ build-host/
 .DS_Store
 compile_commands.json
 
+
+# Local notes
+private/
